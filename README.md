@@ -113,4 +113,4 @@ most of the code under the author's direction.
 
 Copyright © Matteo Bramardi. Distributed under the
 [LaTeX Project Public License 1.3c](https://www.latex-project.org/lppl/lppl-1-3c/)
-or later.
+or later; the full text is in [`LICENSE`](LICENSE).
