@@ -146,7 +146,7 @@
 \end{parts}
 
 %% =========================================================================
-\exercise Una tazza di caffè a $\qty{80}{\degreeCelsius}$ viene lasciata in una stanza a $\qty{20}{\degreeCelsius}$. Dopo $t$ minuti la sua temperatura (in $\unit{\degreeCelsius}$) vale
+\exercise Una tazza di caffè a $\qty{80}{\degreeCelsius}$ viene lasciata in una stanza a $\qty{20}{\degreeCelsius}$. Dopo $t$ minuti la sua temperatura, misurata in gradi Celsius, è
 \[ T(t) = 20 + 60 \cdot 2^{-t/\tau}, \]
 dove $\tau$ è una costante che dipende dalla tazza. Dopo 10 minuti il caffè si trova a $\qty{50}{\degreeCelsius}$.
 
@@ -156,8 +156,7 @@ dove $\tau$ è una costante che dipende dalla tazza. Dopo 10 minuti il caffè si
 \begin{minipage}[c]{.24\linewidth}
   \centering
   \begin{tikzpicture}[scale=.8]
-    \fill[black!12] (-1.6,-.12) rectangle (1.9,0);
-    \draw[thick] (-1.6,0) -- (1.9,0);
+    \draw[surface] (-1.6,0) -- (1.9,0);
     \draw[body] (-.9,1.5) -- (-.7,0) -- (.7,0) -- (.9,1.5) -- cycle;
     \fill[black!45] (-.86,1.2) -- (-.7,0) -- (.7,0) -- (.86,1.2) -- cycle;
     \draw[thick] (.86,1.2) to[out=0, in=0, looseness=2.2] (.75,.4);

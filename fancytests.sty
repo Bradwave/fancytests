@@ -86,7 +86,8 @@
 \RequirePackage{bm,cancel}
 \ifft@cache \RequirePackage[extract=tex]{memoize}\fi
 \RequirePackage{tikz}
-\usetikzlibrary{arrows.meta,calc,babel,decorations.pathmorphing,decorations.markings}
+\usetikzlibrary{arrows.meta,calc,babel,decorations.pathmorphing,decorations.markings,
+  decorations.pathreplacing,patterns.meta}
 \ifft@plots
   \RequirePackage{pgfplots}
   \pgfplotsset{compat=1.18}
@@ -2671,8 +2672,15 @@
   vector/.style    ={-{Stealth[length=2mm]}, thick},
   axis arrow/.style={-{Stealth[length=1.6mm]}},
   dimension/.style ={{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}, thin},
-  body/.style      ={draw, thick, fill=black!6},
-  ground/.style    ={fill=black!12, draw=none},
+  body/.style      ={draw, thick, fill=white},
+  % superficie: linea con tratteggio obliquo sul lato destro del percorso
+  % (disegnando da sinistra a destra: sotto). Funziona anche con le curve.
+  surface/.style   ={draw, thick, postaction={draw, line width=.4pt, black!80, solid,
+                     decorate, decoration={border, angle=-135, amplitude=2.4mm,
+                     segment length=1.3mm, pre=moveto, pre length=1mm}}},
+  % area tratteggiata, per muri e fasce di terreno
+  ground/.style    ={draw=none, pattern={Lines[angle=45, distance=.92mm, line width=.4pt]},
+                     pattern color=black!80},
   spring/.style    ={decorate, decoration={coil, aspect=.4, segment length=1.6mm,
                      amplitude=1.6mm, pre length=2mm, post length=2mm}},
   % curve che "continuano" oltre il tratto disegnato (puntini alle estremita')

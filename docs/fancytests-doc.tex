@@ -1080,8 +1080,11 @@ TikZ styles for physics diagrams:
 \key{vector} & --- & Generic black arrow.\\
 \key{axis arrow} & --- & Thin arrow for axes.\\
 \key{dimension} & --- & Two-headed arrow for lengths.\\
-\key{body} & --- & Outlined body with light fill (for nodes).\\
-\key{ground} & --- & Grey fill for floors, slopes, walls.\\
+\key{body} & --- & Outlined white body (for nodes and shapes).\\
+\key{surface} & --- & Line with hatching along its right-hand side: below it when
+  drawn from left to right. For floors, slopes, curved tracks; draw in the
+  opposite direction for ceilings.\\
+\key{ground} & --- & Hatched fill for areas, e.g.\ walls.\\
 \key{spring} & --- & Spring (coil).\\
 \key{continue}, \key{startcontinue}, \key{endcontinue} & \opt{.75em} &
   Dotted continuation at both ends, at the start, at the end of a curve.\\
@@ -1090,12 +1093,12 @@ TikZ styles for physics diagrams:
 \begin{example}
 \begin{center}
 \begin{tikzpicture}
-  \fill[ground] (0,0) -- (4,0) -- (4,2) -- cycle;
   \draw[thick] (0,0) -- (4,0) -- (4,2) -- cycle;
+  \draw[surface] (0,0) -- (4,0);
   \node[body, minimum size=6mm, rotate=26.57] (b) at (2.2,1.45) {};
   \draw[force] (b.center) -- ++(0,-1.1) node[right] {$m\vb{g}$};
   \draw[velocity] (b.north) -- ++(-0.9,-0.45) node[above] {$\vb{v}$};
-  \draw[dimension] (0,-.3) -- node[below] {$L$} (4,-.3);
+  \draw[dimension] (0,-.45) -- node[below] {$L$} (4,-.45);
   \draw[spring] (5,0) -- (5,2);
   \draw[thick, continue, domain=-1:1, samples=40] plot ({\x+7}, {\x*\x});
 \end{tikzpicture}

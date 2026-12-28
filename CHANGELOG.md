@@ -25,6 +25,10 @@ version may change existing commands; minor versions only add features.
 - `\itemx[motivation=n]` on an open question leaves space for the answer.
 - Complete maths and physics tests in `examples/`, with teacher copies.
 
+### Changed
+- Diagrams: no more solid grey. `ground` is a hatched fill and `body` is white;
+  the new style `surface` draws a line with hatching along it, also on curves.
+
 ### Fixed
 - `\testheader` keys now hold for the whole test and only for that test. Before,
   `answers`, `labels` and `reduced` had no effect on the questions, while

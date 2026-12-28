@@ -48,8 +48,8 @@
 
   \itemx[pts=1, diff=1, figure={%
       \begin{tikzpicture}[scale=.95]
-        \fill[ground] (0,0) -- (4.2,0) -- (4.2,2.42) -- cycle;
         \draw[thick] (0,0) -- (4.2,0) -- (4.2,2.42) -- cycle;
+        \draw[surface] (0,0) -- (4.2,0);   % linea con tratteggio sotto
         \node[body, minimum size=6.5mm, rotate=30] (b) at (2.05,1.58) {};
         \draw[force] (b.center) -- ++(0,-1) node[right] {$m\vb{g}$};
         \draw (.9,0) arc (0:30:.9);
@@ -114,8 +114,8 @@
 \begin{minipage}[c]{.35\linewidth}
   \centering
   \begin{tikzpicture}[scale=.95]
-    \fill[ground] (0,0) -- (4.5,0) -- (4.5,2.6) -- cycle;
     \draw[thick] (0,0) -- (4.5,0) -- (4.5,2.6) -- cycle;
+    \draw[surface] (0,0) -- (4.5,0);
     \begin{scope}[rotate=30]
       \draw[thick] (5.05,0) -- (5.05,.75);
       \draw[spring] (2.5,.35) -- (5.05,.35);
@@ -143,8 +143,7 @@
 
 \begin{center}
   \begin{tikzpicture}[scale=.8]
-    \fill[ground] (0,0) -- (0,2.2) to[out=-10, in=180, looseness=.9] (4.5,0) -- (11,0) -- (11,-.25) -- (0,-.25) -- cycle;
-    \draw[thick] (0,2.2) to[out=-10, in=180, looseness=.9] (4.5,0) -- (11,0);
+    \draw[surface] (0,2.2) to[out=-10, in=180, looseness=.9] (4.5,0) -- (11,0);
     \draw[very thick, densely dotted] (5.5,0) -- (11,0);
     \draw[dimension] (-.4,0) -- node[left] {$h$} (-.4,2.2);
     \draw[body] (.1,2.25) rectangle ++(.8,.4);
