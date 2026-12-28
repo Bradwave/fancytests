@@ -1,7 +1,6 @@
 %% =========================================================================
 %%  fancytests.sty  --  verifiche di Matematica e Fisica
-%%  v1.3.0 (2026-10-25)  -  Matteo Bramardi
-%%  Erede snello di fancylessons.sty, solo per le verifiche.
+%%  v2.0.0 (2026-12-28)  -  Matteo Bramardi
 %%
 %%  This work may be distributed and/or modified under the conditions of
 %%  the LaTeX Project Public License, version 1.3c or later.
@@ -16,7 +15,6 @@
 %%    nofigures                    bozza veloce: TikZ sostituito da riquadri
 %%    cache                        memoize: le figure vengono ricompilate solo
 %%                                 quando cambiano (prima compilazione lenta)
-%%    legacy                       carica i vecchi comandi di fancylessons
 %%
 %%  Overleaf: usare TeX Live 2023 o successivo (Menu > Impostazioni).
 %%  La chiave di correzione delle risposte multiple viene scritta in
@@ -28,11 +26,10 @@
 %%    3. Colori e testo   8. Risposta multipla (choices)
 %%    4. Punteggi         9. Casualita' (pick, randint, shuffle)
 %%    5. Intestazione    10. Grafici, fisica, matematica, soluzioni
-%%                       11. Livello di compatibilita' (legacy)
 %% =========================================================================
 
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesPackage{fancytests}[2026-10-25 v1.3.0 Verifiche di matematica e fisica]
+\ProvidesPackage{fancytests}[2026-12-28 v2.0.0 Verifiche di matematica e fisica]
 
 %% =========================================================================
 %% 1. Opzioni
@@ -43,11 +40,15 @@
 \newif\ifft@cache
 \newif\ifft@nofig
 \newif\ifft@answers
-\newif\ifft@legacy
 \def\ft@seed{1}
 \def\ft@subjectopt{math}
 
 \ExplSyntaxOn
+\msg_new:nnn { fancytests } { legacy-removed }
+  {
+    The~'legacy'~option~was~removed~in~version~2.0.0.~Use~version~1.3.0~for~
+    old~tests~(tag~v1.3.0~on~GitHub),~or~see~MIGRATION.md.
+  }
 \keys_define:nn { fancytests / options }
   {
     plots     .legacy_if_gset:n = ft@plots ,
@@ -55,13 +56,13 @@
     cache     .legacy_if_gset:n = ft@cache ,
     nofigures .legacy_if_gset:n = ft@nofig ,
     answers   .legacy_if_gset:n = ft@answers ,
-    legacy    .legacy_if_gset:n = ft@legacy ,
+    % rimossa nella 2.0.0: errore con le istruzioni invece di "unknown key"
+    legacy    .code:n = { \msg_error:nn { fancytests } { legacy-removed } } ,
     plots     .default:n = true ,
     units     .default:n = true ,
     cache     .default:n = true ,
     nofigures .default:n = true ,
     answers   .default:n = true ,
-    legacy    .default:n = true ,
     seed      .tl_gset:N = \ft@seed ,
     subject   .tl_gset:N = \ft@subjectopt ,
   }
@@ -123,9 +124,8 @@
 % Riga puntinata da compilare:  \dotline{12em}
 \newcommand*{\dotline}[2][5pt]{\hbox to #2{\leaders\hbox to #1{\hss.\hss}\hfil}}
 
-% Rientri usati da elenchi e opzioni
+% Rientro di elenchi e opzioni
 \newcommand*{\itmindent}{1.125em}
-\newcommand*{\questionindent}{0.75em}
 
 % Ripete un blocco n volte (copie della stessa verifica)
 \ExplSyntaxOn
@@ -146,7 +146,6 @@
 \fp_new:N  \g__ft_ex_fp        % esercizio corrente
 \fp_new:N  \g__ft_total_fp     % totale (esclusi bonus)
 \fp_new:N  \g__ft_bonus_fp     % bonus
-\fp_new:N  \g__ft_saved_fp
 \seq_new:N \g__ft_exscores_seq % punteggi E1, E2, ...
 \int_new:N \g__ft_ex_int       % numero esercizio corrente
 \int_new:N \g__ft_version_int  % numero della copia (1 per intestazione)
@@ -190,8 +189,6 @@
 \NewDocumentCommand \ResetScore { } { \fp_gzero:N \g__ft_ex_fp }
 \NewDocumentCommand \DisplayScore { } { \fp_to_decimal:N \g__ft_ex_fp }
 \NewDocumentCommand \DisplayTotal { } { \fp_to_decimal:N \g__ft_total_fp }
-\NewDocumentCommand \SaveCurrentScore { } { \fp_gset_eq:NN \g__ft_saved_fp \g__ft_ex_fp }
-\NewDocumentCommand \SetScoreToSaved { } { \fp_gset_eq:NN \g__ft_ex_fp \g__ft_saved_fp }
 
 \NewDocumentCommand \score { O{} m } { \fp_gadd:Nn \g__ft_ex_fp {#2} \__ft_box:nn {#1} {#2} }
 \NewDocumentCommand \invscore { m } { \fp_gadd:Nn \g__ft_ex_fp {#1} }
@@ -213,7 +210,7 @@
       {
         \tl_if_in:nnTF {#1} { = }
           { \keys_set:nn { fancytests / exscore } {#1} }
-          { \tl_set:Nn \l__ft_exs_pts_tl {#1} }      % sintassi vecchia: [2.0]
+          { \tl_set:Nn \l__ft_exs_pts_tl {#1} }      % forma breve: [2.0]
       }
     \tl_if_empty:NT \l__ft_exs_pts_tl
       { \tl_set:Nx \l__ft_exs_pts_tl { \fp_to_decimal:N \g__ft_ex_fp } }
@@ -2141,308 +2138,5 @@
   \mmzset{context={\the\value{ftpart}-\csname ft@version\endcsname}}
   \ifft@plots\mmzset{auto={ftplot}{memoize}}\fi
 \fi
-
-%% =========================================================================
-%% 11. Livello di compatibilita' (solo con l'opzione legacy)
-%% =========================================================================
-\ifft@legacy\else\expandafter\endinput\fi
-%% Tutto cio' che segue viene letto solo con \usepackage[legacy]{fancytests}.
-%% Permette di compilare le verifiche scritte con fancylessons senza
-%% modificarle. Per i testi nuovi usare la sintassi delle sezioni 4-10.
-
-\ExplSyntaxOn
-\bool_gset_false:N \g__ft_autoclose_bool   % come in fancylessons
-
-% --- 11.1 Intestazioni --------------------------------------------------------
-\cs_new_protected:Npn \__ft_legacy_header:nnnnnnnn #1#2#3#4#5#6#7#8
-  { % recupero, tipo, materia, classe, data, titolo, orari(true/false), dsa
-    \testheader [ recovery = {#1}, type = {#2}, subject = {#3}, class = {#4},
-                  date = {#5}, title = {#6}, timing = #7, dsa = {#8} ]
-  }
-\NewDocumentCommand \mathtestheader { O{} m m m D(){dsa} }
-  { \__ft_legacy_header:nnnnnnnn {#1} {Verifica} {math} {#2} {#3} {#4} {true} {#5} }
-\NewDocumentCommand \intermediatemathtestheader { O{} m m m D(){dsa} }
-  { \__ft_legacy_header:nnnnnnnn {#1} {Test} {math} {#2} {#3} {#4} {true} {#5} }
-\NewDocumentCommand \phystestheader { O{} m m m D(){dsa} }
-  { \__ft_legacy_header:nnnnnnnn {#1} {Verifica} {physics} {#2} {#3} {#4} {true} {#5} }
-\NewDocumentCommand \intermediatephystestheader { O{} m m m D(){dsa} }
-  { \__ft_legacy_header:nnnnnnnn {#1} {Test} {physics} {#2} {#3} {#4} {true} {#5} }
-\NewDocumentCommand \physinttestheader { O{} m m m D(){dsa} }
-  { \__ft_legacy_header:nnnnnnnn {#1} {Interrogazione} {physics} {#2} {#3} {#4} {false} {#5} }
-\NewDocumentCommand \advancedtestheader { O{} m m m m m m m m }
-  {
-    \__ft_legacy_header:nnnnnnnn {#1} {#2} {#3} {#5} {#6} {#7}
-      { \str_if_eq:nnTF {#8} { simplified } { false } { true } } {#9}
-  }
-
-% --- 11.2 Punteggi ------------------------------------------------------------
-\NewDocumentCommand \minimalfinalscore { O{Tot:} }
-  {
-    \__ft_autoclose:
-    \hfill \textbf{#1} ~ \scorebox { \fp_to_decimal:N \g__ft_total_fp }
-  }
-\NewDocumentCommand \finalscorenotable { O{} }
-  {
-    \vspace{-1.5em}
-    \tl_if_blank:nTF {#1} { \finalscore [ style = formula ] }
-                          { \finalscore [ style = formula , max = {#1} ] }
-  }
-\NewDocumentCommand \AddToTotal { m } { \fp_gadd:Nn \g__ft_total_fp {#1} }
-\NewDocumentCommand \AddToBonus { m } { \fp_gadd:Nn \g__ft_bonus_fp {#1} }
-\NewDocumentCommand \ResetTotal { } { \fp_gzero:N \g__ft_total_fp }
-\NewDocumentCommand \ResetBonus { } { \fp_gzero:N \g__ft_bonus_fp }
-\NewDocumentCommand \DisplayBonus { } { \fp_to_decimal:N \g__ft_bonus_fp }
-\ExplSyntaxOff
-
-\newcommand*{\mathscore}[1]{\score{#1}}
-\newcommand*{\physscore}[1]{\score{#1}}
-\newcommand*{\bonusscore}[1]{\AddToBonus{#1}}
-\newcommand*{\emptyscore}{\colorbox{SubjectColor!12}{~~~}}
-\newcommand*{\simplebonusexercisescore}{\hfill\emptyscorebox}
-\newcommand*{\scorelabel}[1][]{{\small\bfseries\if\relax\detokenize{#1}\relax E\ft@exnum\else #1\fi:}}
-\newcommand*{\intermediatetest}[2]{%
-  \exercise[Test intermedi] Svolti $\;\dotline{1.5em}/#1$. Punti $\;\dotline{1.5em}/#2$.
-  Note: $\dotline{10em}$\hfill\emptyscorebox}
-\newcommand*{\overrideAllColors}[1]{\colorlet{SubjectColor}{#1}}
-\newcommand*{\resetAllColors}{\colorlet{SubjectColor}{MathsBlue}}
-\newcommand*{\setsubject}[1]{\testsetup{subject=#1}}
-\newcommand*{\scoreColor}{SubjectColor}
-\newcommand*{\scoreOpacity}{12}
-\newcommand*{\exmpcolor}{SubjectColor}
-\ExplSyntaxOn
-\cs_new:Npn \ft@exnum { \int_use:N \g__ft_ex_int }
-\ExplSyntaxOff
-
-% --- 11.3 Elenchi a tabella (scoredlist & co.) ----------------------------------
-\newcommand*{\thelistitem}{\alph{ftpart}}
-\newcommand*{\HY}{\hyphenpenalty=30\exhyphenpenalty=30}
-\newcolumntype{H}{>{\HY\arraybackslash}X}
-\newcolumntype{L}{>{\HY\raggedright\arraybackslash}X}
-\newcolumntype{R}{>{\HY\raggedleft\arraybackslash}X}
-\newcolumntype{Y}{>{\HY\centering\arraybackslash}X}
-\newcolumntype{Z}{>{\HY\centering\arraybackslash}X}
-\newcolumntype{P}[1]{>{\centering\arraybackslash}m{#1}}
-
-% vecchio \itemx: [uppercase] (marked) <difficolta'>, seguito da &
-\NewDocumentCommand{\ft@legacyitemx}{O{} D(){} D<>{}}{%
-  \stepcounter{ftpart}%
-  \def\ft@tmp{#3}%
-  \ifx\ft@tmp\@empty\else\llap{\ft@diffmarks{#3}\hspace{.3em}}\fi
-  \def\ft@tmp{#2}\def\ft@tmpb{marked}%
-  \ifx\ft@tmp\ft@tmpb
-    \hlc[SubjectColor!20]{\bfseries\ft@legacylabel{#1}.}%
-  \else
-    \textbf{\ft@legacylabel{#1}.}%
-  \fi &}
-\newcommand*{\ft@legacylabel}[1]{%
-  \def\ft@tmp{#1}\def\ft@tmpb{uppercase}%
-  \ifx\ft@tmp\ft@tmpb\Alph{ftpart}\else\alph{ftpart}\fi}
-\let\itemx\ft@legacyitemx
-
-\ExplSyntaxOn
-\keys_define:nn { fancytests / scoredlist }
-  {
-    stretch .tl_set:N  = \l__ft_sl_stretch_tl ,
-    col     .tl_set:N  = \l__ft_sl_col_tl ,
-    align   .tl_set:N  = \l__ft_sl_align_tl ,
-    start   .int_set:N = \l__ft_sl_start_int ,
-  }
-\cs_new_protected:Npn \__ft_sl_begin:nnnn #1#2#3#4
-  { % chiavi/inizio, (stretch), <colonna>, 'allineamento'
-    \tl_set:Nn \l__ft_sl_stretch_tl { 1 }
-    \tl_set:Nn \l__ft_sl_col_tl { H }
-    \tl_set:Nn \l__ft_sl_align_tl { c }
-    \int_zero:N \l__ft_sl_start_int
-    \IfValueT {#2} { \tl_set:Nn \l__ft_sl_stretch_tl {#2} }
-    \IfValueT {#3} { \tl_set:Nn \l__ft_sl_col_tl {#3} }
-    \IfValueT {#4} { \tl_set:Nn \l__ft_sl_align_tl {#4} }
-    \tl_if_blank:nF {#1}
-      {
-        \tl_if_in:nnTF {#1} { = }
-          { \keys_set:nn { fancytests / scoredlist } {#1} }
-          { \setcounter{ftpart}{#1} }
-      }
-    \int_compare:nNnT \l__ft_sl_start_int > 0
-      { \setcounter{ftpart}{ \int_eval:n { \l__ft_sl_start_int - 1 } } }
-    \cs_set_eq:NN \itemx \ft@legacyitemx
-    \renewcommand{\arraystretch}{ \l__ft_sl_stretch_tl }
-  }
-\ExplSyntaxOff
-
-\NewDocumentEnvironment{scoredlist}{O{} d() d<> d''}{%
-  \par\ignorespaces
-  \csname __ft_sl_begin:nnnn\endcsname{#1}{#2}{#3}{#4}%
-  \SaveCurrentScore
-  \edef\ft@tmp{\noexpand\tabularx{\noexpand\textwidth}{@{\noexpand\hspace{\noexpand\itmindent}}
-    \csname l__ft_sl_align_tl\endcsname @{\noexpand\hspace{\noexpand\questionindent}}
-    \csname l__ft_sl_col_tl\endcsname @{\noexpand\hspace{1.5em}} r @{}}}%
-  \ft@tmp\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-
-\NewDocumentEnvironment{splitlist}{O{} D(){1} D<>{H} D||{r}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4 @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-\NewDocumentEnvironment{threesplitlist}{O{} D(){1} D<>{H} D||{r}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4 @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-\NewDocumentEnvironment{foursplitlist}{O{} D(){1} D<>{H} D||{r}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4
-    @{\hspace{2em}} l @{\hspace{\questionindent}} #3 @{\hspace{.5em}} #4 @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-
-% Vero/Falso
-\newcommand*{\squarebox}[1]{\framebox{\makebox[\height]{\footnotesize#1}}}
-\newcommand*{\truebox}{\squarebox{V}}
-\newcommand*{\falsebox}{\squarebox{F}}
-\NewDocumentEnvironment{tflist}{O{} D(){1} D<>{L}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3
-    @{\hspace{2em}} c @{\hspace{.5em}} c @{\hspace{1em}} r @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-\NewDocumentEnvironment{tflistinv}{O{} D(){1} D<>{L}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3
-    @{\hspace{2em}} c @{\hspace{.5em}} c @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-\NewDocumentEnvironment{splittflist}{O{} D(){1} D<>{L}}{%
-  \par\ignorespaces\renewcommand{\arraystretch}{#2}\SaveCurrentScore
-  \let\itemx\ft@legacyitemx
-  \ifx\relax#1\relax\else\setcounter{ftpart}{#1}\fi
-  \tabularx{\textwidth}{@{\hspace{\itmindent}} l @{\hspace{\questionindent}} #3
-    @{\hspace{2em}} c @{\hspace{.5em}} c @{\hspace{2em}} l @{\hspace{\questionindent}} #3
-    @{\hspace{2em}} c @{\hspace{.5em}} c @{}}\SetScoreToSaved}
-  {\endtabularx\renewcommand{\arraystretch}{1}}
-\NewDocumentCommand{\truefalse}{O{} D(){}}{%
-  & \truebox & \falsebox & \ifx\relax#1\relax\else\score[#2]{#1}\fi}
-\newcommand*{\truefalseinv}[1][]{& \truebox & \falsebox\ifx\relax#1\relax\else\invscore{#1}\fi}
-\newcommand*{\phystf}[1]{\truefalse\score{#1}}
-\newcommand*{\mathtf}[1]{\truefalse\score{#1}}
-
-% --- 11.4 Opzioni a risposta multipla (vecchie macro -> motore choices) ------
-%  Firma comune: {opz1}...{opzN}(stretch)<colonna>|rientro|'spazio dopo'
-\ExplSyntaxOn
-\cs_new_protected:Npn \__ft_legacy_opts:nnnnn #1#2#3#4#5
-  { % #1 colonne, #2 mescola (true/false), #3 ultima fissa (true/false),
-    % #4 {{opz}{opz}...}, #5 {rientro}{spazio}
-    \tl_clear:N \l_tmpa_tl
-    \int_zero:N \l_tmpa_int
-    \tl_map_inline:nn {#4}
-      {
-        \int_incr:N \l_tmpa_int
-        \bool_lazy_and:nnTF { \str_if_eq_p:nn {#3} { true } }
-          { \int_compare_p:nNn \l_tmpa_int = { \tl_count:n {#4} } }
-          { \tl_put_right:Nn \l_tmpa_tl { \choice [ fixed ] ##1 } }
-          { \tl_put_right:Nn \l_tmpa_tl { \choice ##1 } }
-      }
-    \__ft_legacy_opts_aux:nnnnV {#1} {#2} #5 \l_tmpa_tl
-  }
-\cs_new_protected:Npn \__ft_legacy_opts_aux:nnnnn #1#2#3#4#5
-  {
-    \group_begin:
-    \bool_set_true:N \l__ft_ch_openend_bool
-    \__ft_choices:nn { cols = #1 , shuffle = #2 , indent = #3 , after = #4 em } {#5}
-    \group_end:
-  }
-\cs_generate_variant:Nn \__ft_legacy_opts_aux:nnnnn { nnnnV }
-
-\cs_new_protected:Npn \__ft_legacy_define:Nnnnn #1#2#3#4#5
-  { % comando, numero opzioni, colonne, mescola, ultima fissa
-    \int_case:nn {#2}
-      {
-        { 2 } { \NewDocumentCommand #1 { m m D(){1} D<>{X} D||{\itmindent} D''{.25} }
-                  { \__ft_legacy_opts:nnnnn {#3} {#4} {#5} { {##1} {##2} } { {##5} {##6} } } }
-        { 3 } { \NewDocumentCommand #1 { m m m D(){1} D<>{X} D||{\itmindent} D''{.25} }
-                  { \__ft_legacy_opts:nnnnn {#3} {#4} {#5} { {##1} {##2} {##3} } { {##6} {##7} } } }
-        { 4 } { \NewDocumentCommand #1 { m m m m D(){1} D<>{X} D||{\itmindent} D''{.25} }
-                  { \__ft_legacy_opts:nnnnn {#3} {#4} {#5} { {##1} {##2} {##3} {##4} } { {##7} {##8} } } }
-        { 5 } { \NewDocumentCommand #1 { m m m m m D(){1} D<>{X} D||{\itmindent} D''{.25} }
-                  { \__ft_legacy_opts:nnnnn {#3} {#4} {#5} { {##1} {##2} {##3} {##4} {##5} } { {##8} {##9} } } }
-      }
-  }
-%                         comando                         n  col mescola  fissa
-\__ft_legacy_define:Nnnnn \twooptions                     2  2  {false} {false}
-\__ft_legacy_define:Nnnnn \twooptionslist                 2  1  {false} {false}
-\__ft_legacy_define:Nnnnn \fouroptions                    4  2  {false} {false}
-\__ft_legacy_define:Nnnnn \fouroptionslist                4  1  {false} {false}
-\__ft_legacy_define:Nnnnn \fiveoptionslist                5  1  {false} {false}
-\__ft_legacy_define:Nnnnn \randomtwooptions               2  2  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomthreeoptionsline         3  3  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfouroptions              4  2  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfouroptionsline          4  4  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfouroptionslist          4  1  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfiveoptions              5  2  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfiveoptionsline          5  5  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomfiveoptionslist          5  1  {true}  {false}
-\__ft_legacy_define:Nnnnn \randomthreeplusoneoptions      4  2  {true}  {true}
-\__ft_legacy_define:Nnnnn \randomthreeplusoneoptionsline  4  4  {true}  {true}
-\__ft_legacy_define:Nnnnn \randomthreeplusoneoptionstwolines 4 2 {true} {true}
-\__ft_legacy_define:Nnnnn \randomthreeplusoneoptionslist  4  1  {true}  {true}
-\__ft_legacy_define:Nnnnn \randomfourplusoneoptionslist   5  1  {true}  {true}
-
-% --- 11.5 Casualita' -------------------------------------------------------------
-\NewDocumentCommand \randOp { m m } { \pick { #1 \or #2 } }
-\NewDocumentCommand \randOpThree { m m m } { \pick { #1 \or #2 \or #3 } }
-\NewDocumentCommand \randOpFour { m m m m } { \pick { #1 \or #2 \or #3 \or #4 } }
-\NewDocumentCommand \randSign { } { \pick { + \or - } }
-\NewDocumentCommand \genRandIntR { m m } { \tl_set:Nx \theInt { \int_rand:nn {#1} {#2} } }
-\NewDocumentCommand \genRandInt { } { \tl_set:Nx \theInt { \int_rand:nn {1} {9} } }
-\NewDocumentCommand \genRandNZInt { }
-  { \tl_set:Nx \theInt { \int_eval:n { \int_rand:nn {1} {9} * ( 2 * \int_rand:nn {0} {1} - 1 ) } } }
-\tl_new:N \theInt
-\ExplSyntaxOff
-\newcommand*{\randIntR}[2]{\genRandIntR{#1}{#2}\theInt}
-\newcommand*{\randNZIntR}[2]{\genRandIntR{#1}{#2}\theInt}
-\newcommand*{\randInt}{\genRandInt\theInt}
-\newcommand*{\randNZInt}{\genRandNZInt\theInt}
-
-% liste casuali di pgf usate direttamente nei documenti
-\newcommand\lengthof[1]{\csname pgfmath@randomlist@#1\endcsname}
-\newcommand\nthof[2]{\csname pgfmath@randomlist@#2@#1\endcsname}
-\def\prunelist#1{%
-  \expandafter\edef\csname pgfmath@randomlist@#1\endcsname
-    {\the\numexpr\csname pgfmath@randomlist@#1\endcsname-1\relax}%
-  \count@\pgfmath@randomtemp
-  \loop
-    \expandafter\let
-    \csname pgfmath@randomlist@#1@\the\count@\expandafter\endcsname
-    \csname pgfmath@randomlist@#1@\the\numexpr\count@+1\relax\endcsname
-  \ifnum\count@<\csname pgfmath@randomlist@#1\endcsname\relax
-    \advance\count@\@ne
-  \repeat}
-
-% --- 11.6 Varie -------------------------------------------------------------------
-\newenvironment{notex*}[1][Nota]
-  {\par\smallskip\noindent\begin{minipage}{\linewidth}%
-   \color{black}\small\textbf{#1:}\hspace{.5em}\ignorespaces}
-  {\end{minipage}\par\smallskip}
-\newcommand*{\mathsol}[1]{\textcolor{MathsBlue}{#1}}
-\newcommand*{\physsol}[1]{\textcolor{PhysicsGreen}{#1}}
-\newcommand*{\highmath}[1]{\colorbox{MathsBlue!15}{#1}}
-\newcommand*{\highphys}[1]{\colorbox{PhysicsGreen!15}{#1}}
-\newcommand*{\unmeter}{\unm{m}}
-\newcommand*{\unkm}{\unm{km}}
-\newcommand*{\unsec}{\unm{s}}
-\newcommand*{\unhour}{\unm{h}}
-\newcommand*{\unmpers}{\sunm{m}{s}}
-\newcommand*{\unmperss}{\sunm[2]{m}{s}}
-\newcommand*{\unkperh}{\sunm{km}{h}}
 
 \endinput

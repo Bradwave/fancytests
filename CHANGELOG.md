@@ -4,6 +4,18 @@ All notable changes to `fancytests` are listed here.
 Versions follow [semantic versioning](https://semver.org): a new major
 version may change existing commands; minor versions only add features.
 
+## [2.0.0] — 2026-12-28
+
+### Removed
+- `legacy` option and all the old `fancylessons` commands. The option now stops
+  with an error that explains what to do. Tests that need it should stay on
+  version 1.3.0 (tag `v1.3.0`); see `MIGRATION.md` for the new syntax.
+- `\SaveCurrentScore`, `\SetScoreToSaved` and `\questionindent`, undocumented
+  helpers used only by the old commands.
+- Example 04 (old syntax).
+
+Tests that do not use `legacy` compile exactly as with 1.3.0.
+
 ## [1.3.0] — 2026-10-25
 
 ### Added

@@ -88,7 +88,7 @@
   \Large\mdseries Maths and physics tests in \LaTeX}
 \author{Matteo Bramardi\\[.2em]
   \normalsize co-authored with Claude (Anthropic)}
-\date{Version 1.3.0 --- October 2026}
+\date{Version 2.0.0 --- December 2026}
 
 \begin{document}
 \pagestyle{plain}
@@ -98,11 +98,8 @@
 \begin{abstract}
 \noindent
 \textsf{fancytests} is a \LaTeX{} package for writing school tests in
-mathematics and physics. It replaces the test-related part of
-\textsf{fancylessons}, the author's previous package, with a smaller and
-faster one. Every command takes
-named options (\texttt{key=value}); there are no more round, angle or bar
-delimiters.
+mathematics and physics. Every command takes named options
+(\texttt{key=value}).
 
 It provides: a test header (full or compact) with the boxes required for
 students with DSA; exercises and questions with automatic score totals;
@@ -110,9 +107,6 @@ multiple-choice questions with shuffled options and an exported answer key;
 reproducible randomisation of variants, numbers, questions and exercises;
 reduced versions of a test from the same source; teacher copies with
 solutions; standard styles for function graphs and physics diagrams.
-
-An optional compatibility layer compiles the tests written with
-\textsf{fancylessons} without changes.
 \end{abstract}
 
 \tableofcontents
@@ -124,19 +118,13 @@ An optional compatibility layer compiles the tests written with
 
 \subsection{About this package}
 
-\textsf{fancylessons} was the author's earlier \LaTeX{} package, used both
-for lesson notes (theorem and definition boxes, colours, page styles) and for
-tests. Over time it grew to more than 4000 lines and about 70 loaded packages,
-which made every compilation slow. \textsf{fancytests} keeps only what is
-needed for tests, redesigned with a uniform \texttt{key=value} syntax and
-new features (answer key, shuffled questions, reduced versions, teacher
-copies).
+\textsf{fancytests} contains only what is needed to write tests, with a uniform
+\texttt{key=value} syntax, and loads as few packages as possible to keep
+compilation fast.
 
-The references to \textsf{fancylessons} in this manual (speed comparisons,
-the \opt{legacy} option, the table of old and new commands in
-section~\ref{sec:legacy}) are there mainly for the author, to compare the old
-and the new version and to reuse past tests. Other readers can safely ignore
-them.
+Version 2.0.0 removed the \opt{legacy} option of the 1.x versions; the file
+\texttt{MIGRATION.md} in the repository lists the old commands and their
+replacements.
 
 \textsf{fancytests} and this manual were written by Matteo Bramardi together
 with Claude, an AI model by Anthropic, which wrote and tested most of the
@@ -225,14 +213,11 @@ Options are given when loading the package:
 \key{cache} & off & Store figures and recompile them only when their code
   changes (package \textsf{memoize}). Needs shell escape, which is enabled on
   Overleaf.\\
-\key{legacy} & off & Load the old \textsf{fancylessons} commands
-  (section~\ref{sec:legacy}).\\
 \end{keys}
 
 \subsection{Compilation speed}
 
-On a typical test the package loads in about $0.8$\,s, against $1.9$\,s for
-\textsf{fancylessons}. Most of the remaining time is spent drawing graphs.
+Most of the compilation time is spent loading packages and drawing graphs.
 To speed things up:
 
 \begin{itemize}[nosep]
@@ -771,7 +756,7 @@ The \env{solution}\oarg{title} environment is printed only in the teacher copy
 \subsection{The seed}
 
 All random choices (shuffled options, questions and exercises, \cs{pick},
-\cs{randint}, the old \textsf{fancylessons} commands) come from one
+\cs{randint}) come from one
 generator. Its seed is fixed, so every compilation gives the same copies and
 the teacher copy and the answer key always match.
 
@@ -984,59 +969,6 @@ colour of the current subject) and the colour-blind friendly palette
 \textcolor{FriendlyBlue}{\texttt{FriendlyBlue}},
 \textcolor{FriendlyDenim}{\texttt{FriendlyDenim}},
 \textcolor{FriendlyMidnight}{\texttt{FriendlyMidnight}}.
-
-%% ===========================================================================
-\section{Compatibility with fancylessons}\label{sec:legacy}
-%% ===========================================================================
-
-With \verb|\usepackage[legacy]{fancytests}| the tests written with
-\textsf{fancylessons} compile without changes. The old commands are read only
-when the option is given, so they do not slow down new tests. In legacy mode
-exercises are not closed automatically, as in \textsf{fancylessons}.
-
-\begin{small}
-\renewcommand{\arraystretch}{1.25}
-\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.47\linewidth}X@{}}
-\toprule
-\textbf{fancylessons} & \textbf{fancytests}\\ \midrule
-\cs{mathtestheader}\verb|[rec]{4M}{date}{title}(dsa)| &
-  \cs{testheader}\verb|[class=4M, date=..., title=..., dsa=dsa]|\\
-\cs{phystestheader}, \cs{physinttestheader}, \ldots &
-  \key{subject=physics}, \key{type=Interrogazione}, \key{timing=false}\\
-\verb|\begin{scoredlist}(1.5)<L>| \ldots\ \verb|& \score{1}\\| &
-  \verb|\begin{parts}[ragged]| \ldots\ \cs{itemx}\verb|[pts=1]|\\
-\env{splitlist}, \env{threesplitlist} & \env{parts}\verb|[cols=2]|,
-  \verb|[cols=3]|\\
-\cs{randomfouroptions}\verb|{a}{b}{c}{d}(.5)<L>|\verb+|0pt|+ &
-  \verb|\begin{choices} \correct a \choice b ...|\\
-\cs{randomfouroptionsline}, \ldots\verb|list|, \ldots\verb|plusone|\ldots &
-  \env{choices}\verb|[cols=4]|, \verb|[cols=1]|, \cs{choice}\verb|[fixed]|\\
-\cs{randOp}\verb|{a}{b}|, \cs{randOpThree}, \cs{randSign} &
-  \cs{pick}\verb|{a \or b}|, \cs{pick}\verb|{+ \or -}|\\
-\cs{randIntR}\verb|{1}{9}|, \cs{randInt} & \cs{randint}\verb|{1}{9}|\\
-\cs{pgfmathdeclarerandomlist} + \cs{prunelist} & \env{shuffle} +
-  \cs{shuffled}\\
-\cs{minimalfinalscore} + \cs{finalscorenotable} &
-  \cs{finalscore}\verb|[style=compact]|\\
-\cs{finalscorenotable} & \cs{finalscore}\verb|[style=formula]|\\
-\cs{overrideAllColors}\marg{c} & \cs{colorlet}\verb|{SubjectColor}{c}|\\
-\bottomrule
-\end{tabularx}
-\end{small}
-
-Also available in legacy mode: \env{tflist}, \env{splittflist},
-\env{tflistinv}, \cs{truefalse}, \cs{truefalseinv}, \cs{twooptions},
-\cs{fouroptions}, \cs{fouroptionslist}, \cs{fiveoptionslist},
-\cs{randomthreeoptionsline}, \cs{randomfiveoptions}(\texttt{line},
-\texttt{list}), \cs{randomfourplusoneoptionslist}, \cs{mathscore},
-\cs{physscore}, \cs{intermediatetest}, \cs{lengthof}, \cs{nthof},
-\env{notex*}, \cs{mathsol}, \cs{physsol} and the unit shortcuts
-\cs{unmeter}, \cs{unmpers}, \ldots
-
-\note{The old option macros do not know which option is correct, so their
-questions do not appear in the answer key. To use the key, rewrite them with
-\env{choices} and \cs{correct}.}
 
 %% ===========================================================================
 \section{A complete test}

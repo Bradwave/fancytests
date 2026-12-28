@@ -6,11 +6,7 @@ automatic score totals, shuffled multiple-choice questions with an exported
 answer key, reproducible variants, reduced versions and teacher copies — from
 a single source file.
 
-It replaces the test-related part of `fancylessons` (the author's earlier
-package, used for both lesson notes and tests), loads about twice as fast, and
-uses a `key=value` syntax throughout. References to `fancylessons` in the
-manual and in the `legacy` option are mainly for the author, to compare the old
-and new versions and reuse past tests.
+Every command uses the same `key=value` syntax.
 
 **Manual:** [`docs/fancytests-doc.pdf`](docs/fancytests-doc.pdf) · **Repository:** <https://github.com/Bradwave/fancytests>
 
@@ -61,6 +57,9 @@ Overleaf keeps a linked copy: the *Refresh* button downloads the latest
 version. To freeze a project on a specific release (recommended for tests
 already given), use a tag instead of `main`, e.g. `…/fancytests/v1.0/fancytests.sty`.
 
+**Upgrading from 1.x.** Version 2.0.0 removes the `legacy` option; everything
+else is unchanged. See [`MIGRATION.md`](MIGRATION.md).
+
 Requires TeX Live 2023 or later (on Overleaf: *Menu → Settings → TeX Live
 version*).
 
@@ -71,7 +70,6 @@ version*).
 | [`01-verifica-matematica`](examples/01-verifica-matematica.tex) ([PDF](examples/01-verifica-matematica.pdf)) | Full header, questions in columns, graphs, multiple choice with variants, bonus exercise |
 | [`02-verifica-fisica`](examples/02-verifica-fisica.tex) ([PDF](examples/02-verifica-fisica.pdf)) | Compact header with DSA boxes and a long title, units, physics diagram, score table |
 | [`03-copie-e-correzione`](examples/03-copie-e-correzione.tex) ([PDF](examples/03-copie-e-correzione.pdf)) | Several shuffled copies, answer key, teacher copy, reduced version |
-| [`04-sintassi-fancylessons`](examples/04-sintassi-fancylessons.tex) ([PDF](examples/04-sintassi-fancylessons.pdf)) | Old `fancylessons` syntax with the `legacy` option |
 | [`05-tabella-risposte`](examples/05-tabella-risposte.tex) ([PDF](examples/05-tabella-risposte.pdf)) | Answer table with motivation marks, grid space for motivations |
 
 To compile an example locally, run `latexmk -pdf` inside `examples/` (the
@@ -95,7 +93,6 @@ included `.latexmkrc` finds `fancytests.sty` in the parent folder) or copy
   (`noreduced`), teacher copy (`answers`).
 - **Graphs and diagrams** — `ftplot` and TikZ styles for physics.
 - **Speed** — `nofigures` draft mode and `cache` for figures.
-- **Compatibility** — `legacy` option for tests written with `fancylessons`.
 
 ## Credits
 
