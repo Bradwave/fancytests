@@ -14,7 +14,7 @@ a single source file.
 Every command uses the same `key=value` syntax, easy to remember for you and easy
 to write for an [AI assistant](#write-a-test-with-an-ai-assistant).
 
-**Manual:** [`docs/fancytests-doc.pdf`](docs/fancytests-doc.pdf) · **Repository:** <https://github.com/Bradwave/fancytests>
+**Manual:** [PDF](docs/fancytests-doc.pdf) ([download](https://github.com/Bradwave/fancytests/raw/main/docs/fancytests-doc.pdf)) · **Repository:** <https://github.com/Bradwave/fancytests>
 
 ## Quick start
 
@@ -53,21 +53,52 @@ to write for an [AI assistant](#write-a-test-with-an-ai-assistant).
 `fancytests` is a single file, [`fancytests.sty`](fancytests.sty). Put it next
 to your `.tex` file.
 
-**Overleaf.** In your project choose *Upload → From external URL* and paste
+### Overleaf
 
-```
-https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty
-```
+1. Open your project, or create one with *New project → Blank project*.
+2. Click the upload icon above the file list, choose *From external URL* and paste
 
-Overleaf keeps a linked copy: the *Refresh* button downloads the latest
-version. To freeze a project on a specific release (recommended for tests
-already given), use a tag instead of `main`, e.g. `…/fancytests/v1.0/fancytests.sty`.
+   ```
+   https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty
+   ```
 
-**Upgrading from 1.x.** Version 2.0.0 removes the `legacy` option and changes a
+   Keep the name `fancytests.sty`.
+3. In the project settings choose TeX Live 2023 or later.
+4. Write the test, or paste one from [`examples/`](examples), and recompile.
+
+Overleaf keeps the file linked: open it and click *Refresh* to get the latest
+version. To freeze a project on one release (a good idea for tests already
+given), put a tag in place of `main`, e.g. `…/fancytests/v1.2.0/fancytests.sty`.
+
+For the teacher copy, add a second file such as
+[`01-verifica-matematica-docente.tex`](examples/01-verifica-matematica-docente.tex)
+and choose it as *Main document* in the settings. The answer key `.key.csv` is
+among the output files, next to the logs.
+
+### TeXlyre
+
+[TeXlyre](https://texlyre.github.io/texlyre/) is a free, open-source editor that
+compiles inside your browser: the test stays on your computer.
+
+1. Download [`fancytests.sty`](https://github.com/Bradwave/fancytests/raw/main/fancytests.sty).
+2. Create a LaTeX project and drag `fancytests.sty` and your test into the file list.
+3. Choose a **BusyTeX** engine (TeX Live 2026). The SwiftLaTeX ones are based on TeX
+   Live 2020, too old for `fancytests`.
+
+There is no link to GitHub for a single file: to update, replace
+`fancytests.sty`. The projects live in the browser, so export a copy now and then.
+TeXlyre works best in Chrome or Edge; Safari is only partly supported.
+`fancytests` has not been tested on TeXlyre yet.
+
+### On your computer
+
+Requires TeX Live 2023 or later. Compile with `latexmk -pdf`, which repeats the
+compilation as needed.
+
+### Upgrading from 1.x
+
+Version 2.0.0 removes the `legacy` option and changes a
 few layout details. See [`MIGRATION.md`](MIGRATION.md).
-
-Requires TeX Live 2023 or later (on Overleaf: *Menu → Settings → TeX Live
-version*).
 
 ## Examples
 
@@ -77,6 +108,9 @@ version*).
 | [`02-verifica-fisica`](examples/02-verifica-fisica.tex) ([PDF](examples/02-verifica-fisica.pdf) · [teacher copy](examples/02-verifica-fisica-docente.pdf)) | **Complete physics test**: full header, quizzes with space for motivations, experimental graph, units, force diagrams, score table |
 | [`03-copie-e-correzione`](examples/03-copie-e-correzione.tex) ([PDF](examples/03-copie-e-correzione.pdf)) | Several copies with shuffled exercises, questions and options; answer key |
 | [`05-tabella-risposte`](examples/05-tabella-risposte.tex) ([PDF](examples/05-tabella-risposte.pdf)) | Answer table with motivation marks, grid space for motivations |
+
+If GitHub's preview stays blank (it can happen in Safari), use the download button
+at the top right of the file's page.
 
 The teacher copy and the reduced version are separate files of two or three
 lines that read the test and add an option.
@@ -104,10 +138,10 @@ commands, figures, random numbers and common mistakes.
 - **Assistants that work on files** (Claude Code and similar): open them in a copy
   of this repository, or give them its address. They can also compile the test and
   check the pages.
-- **Chats** (Claude, ChatGPT, Gemini, …): start with *“Read this guide and use only
-  the commands it describes”*, attaching the file or pasting its link:
+- **Chats** (Claude, ChatGPT, Gemini, …): attach the file or paste its link, and ask
+  for your test:
   `https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md`. Then
-  compile the answer yourself, for example on Overleaf.
+  compile the answer yourself, for example on [Overleaf](#overleaf).
 
 The package helps you check the result: the teacher copy shows every answer and
 solution, and the log warns about quizzes with no correct option or with two
@@ -140,9 +174,10 @@ giving it to students, and never share students' personal data.
 
 ## Credits
 
-Written by Matteo Bramardi, co-authored with
+`fancytests` comes from `fancylessons`, the original package, **written by hand by
+Matteo Bramardi**. `fancytests` is its rewrite, co-authored with
 [Claude](https://www.anthropic.com/claude) (Anthropic), which wrote and tested
-most of the code under the author's direction.
+most of the new code under the author's direction.
 
 ## Licence
 

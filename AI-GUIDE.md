@@ -2,18 +2,25 @@
 
 This file is written for AI assistants (Claude, ChatGPT, Gemini, …) that help a
 teacher write a maths or physics test with the LaTeX package `fancytests`
-2.0.0. It lists everything normally needed. **Use only the commands and keys
-listed here: do not invent others.** The full manual is `docs/fancytests-doc.pdf`.
+2.0.0. It covers what is normally needed; the full manual is
+`docs/fancytests-doc.tex` (or `.pdf`).
+
+This is a starting point, not a fence. All of LaTeX, TikZ, pgfplots and other
+packages can be used together with `fancytests`, and what the teacher asks always
+comes first, before any default or suggestion below. Just do not guess names: if
+a `fancytests` command or key is not here, look it up in the manual or in
+`fancytests.sty`.
 
 ## How to work
 
-1. Ask for what is missing: class, topic, duration, total points, whether a
-   reduced (DSA) version is needed.
+1. If class, topic, duration or points are missing, choose something sensible, say
+   what you chose and go on; ask only what you cannot guess.
 2. Write the test in Italian, unless told otherwise, starting from the template.
 3. Solve every question yourself and put the result in a `solution` inside its
    `\itemx`. Check that exactly one option of each multiple-choice question is
    correct, for every value that a random number can take.
-4. Say clearly that the teacher must check questions, solutions and points.
+4. If something is uncertain (a solution, the difficulty, the time needed), tell the
+   teacher.
 
 ## Template
 
@@ -60,7 +67,7 @@ listed here: do not invent others.** The full manual is `docs/fancytests-doc.pdf
 \end{document}
 ```
 
-Already loaded, do not load again: babel (Italian), geometry, amsmath, amssymb,
+Already loaded: babel (Italian), geometry, amsmath, amssymb,
 mathtools, tabularx, booktabs, enumitem, xcolor, bm, cancel, tikz, pgfplots,
 siunitx.
 
@@ -81,8 +88,8 @@ siunitx.
 | `\finalscore[style=table]` | Total and grade formula. Styles: `compact` (default), `table`, `formula`, `minimal` |
 | `\copies[seed=101]{n}{\verifica}` | n copies; `only=2` prints copy 2 alone |
 
-Exercises are numbered and closed, and points are added up, automatically:
-never write exercise numbers, question letters or totals by hand.
+Exercises are numbered and closed, and points are added up, automatically: there
+is no need to write exercise numbers, question letters or totals by hand.
 
 **Keys of `\itemx`:** `pts=1.5` (decimal point, never a comma), `diff=1..3`,
 `noreduced` (left out of the reduced version), `figure={...}`,
@@ -157,10 +164,10 @@ $2^4 = 4^2$ would give two equal options.
 - TikZ styles: `force`, `velocity`, `vector`, `axis arrow`, `dimension` (lengths),
   `body` (blocks), `spring`, `surface` (line with hatching below it when drawn from
   left to right), `ground` (hatched fill), `dither` (dotted fill, for liquids).
-- Colours: only black, greys and `SubjectColor` (blue in maths, green in physics, set
-  by `subject`). Never use `red`, `blue`, `green` or other colours. Tell several
-  curves apart with `solid`, `dashed`, `dotted`.
-- Do not use solid grey fills.
+- House style, unless the teacher wants something else: black, greys and
+  `SubjectColor` (blue in maths, green in physics, set by `subject`); `solid`,
+  `dashed`, `dotted` to tell curves apart; `dither` or `ground` rather than solid
+  grey, which photocopies badly.
 
 ## Notation
 
