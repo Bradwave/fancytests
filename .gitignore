@@ -38,12 +38,15 @@ figures-cache/
 # qualsiasi altro PDF (prove locali) resta fuori.
 *.pdf
 !docs/fancytests-doc.pdf
+!docs/fancytests-doc-en.pdf
 !examples/*.pdf
 
 # --- Materiale didattico locale (verifiche, facsimili) ----------------------
 # Contiene verifiche non ancora somministrate e relative soluzioni:
 # non deve finire nel repository pubblico.
 Claude outputs/
+verifiche/*
+!verifiche/.latexmkrc
 
 # --- Sistema ed editor -------------------------------------------------------
 .DS_Store

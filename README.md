@@ -1,28 +1,111 @@
 # fancytests
 
-A LaTeX package for writing maths and physics tests for Italian secondary
-schools (*verifiche*): headers with DSA options, exercises and questions with
-automatic score totals, shuffled multiple-choice questions with an exported
-answer key, reproducible variants, reduced versions and teacher copies — from
-a single source file.
+Verifiche di matematica e fisica belle da vedere e comode da correggere, scritte in
+LaTeX. Anche senza conoscere LaTeX: si può chiedere tutto a un assistente AI.
 
-> **Made by a teacher, used by a teacher, every day.** `fancytests` is written by
-> a maths and physics teacher for real classes. Its features come from real
-> needs: different copies for neighbouring desks, a reduced version for students
-> with DSA, a teacher copy with solutions, less time spent on marking.
+**Nasce in classe:** lo crea e lo usa ogni giorno chi insegna matematica e fisica alle
+superiori.
 
-Every command uses the same `key=value` syntax, easy to remember for you and easy
-to write for an [AI assistant](#write-a-test-with-an-ai-assistant).
+![Una verifica di fisica: a sinistra il foglio dello studente, a destra la copia del docente](docs/anteprima.png)
 
-**Manual:** [PDF](docs/fancytests-doc.pdf) ([download](https://github.com/Bradwave/fancytests/raw/main/docs/fancytests-doc.pdf)) · **Repository:** <https://github.com/Bradwave/fancytests>
+Da un solo file si ottengono:
 
-## Quick start
+- la verifica, con intestazione, punteggi e formula del voto già calcolati;
+- più copie diverse, con risposte mescolate e numeri che cambiano;
+- la versione ridotta per studenti con DSA;
+- la copia del docente, con risposte corrette e soluzioni.
+
+Guarda gli esempi: [matematica](examples/01-verifica-matematica.pdf) ·
+[fisica](examples/02-verifica-fisica.pdf) ·
+[copia del docente](examples/02-verifica-fisica-docente.pdf)
+
+## Con un assistente AI
+
+È il modo più semplice. Descrivi la verifica, guardi il PDF, chiedi le modifiche:
+
+> *Prepara una verifica di fisica di un'ora per la 3G sui principi della dinamica: 4
+> quiz, uno con una figura, e 2 problemi, 18 punti in tutto.*
+>
+> *Il secondo problema è troppo difficile. E fammi anche la versione ridotta per DSA.*
+>
+> *Bene. Ora sette copie diverse e la copia per me con le soluzioni.*
+
+L'assistente può scrivere i testi, disegnare grafici e figure, risolvere gli esercizi,
+fare le copie e sistemare gli errori. Può sbagliare, quindi prima di stampare
+controlla quesiti e soluzioni. Meglio non dargli dati personali degli studenti.
+
+### Sul tuo computer, con Claude o Antigravity
+
+Qui l'assistente fa davvero tutto: scrive i file, crea il PDF e lo controlla.
+
+1. **Installa l'app**: [Claude](https://claude.com/download) (per lavorare sulle
+   cartelle serve un abbonamento) oppure
+   [Google Antigravity](https://antigravity.google/download).
+2. **Scarica fancytests.** Con git:
+
+   ```bash
+   git clone https://github.com/Bradwave/fancytests.git
+   ```
+
+   Senza git: pulsante verde *Code → Download ZIP* in cima a questa pagina, poi
+   estrai la cartella.
+3. **Apri la cartella `fancytests` nell'app.**
+   - *Claude*: scheda *Code*, ambiente *Local*, poi *Open folder*. Se su Windows chiede
+     Git, si scarica da [git-scm.com](https://git-scm.com/downloads/win).
+   - *Antigravity*: *New Project → Add Folder*, scegli la cartella e poi *Create*.
+4. **Scrivi il primo messaggio**, per esempio:
+
+   > *Controlla se sul computer c'è LaTeX e, se manca, aiutami a
+   > installarlo. Poi prepariamo insieme una verifica.*
+
+Le verifiche finiscono nella cartella `verifiche/`, che resta solo sul tuo computer:
+git la ignora. Per aggiornare fancytests basta chiedere *«aggiorna fancytests
+all'ultima versione»*.
+
+### In una chat
+
+Va bene qualsiasi chat (Claude, ChatGPT, Gemini…). Allega
+[`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md), che
+insegna fancytests all'assistente, e chiedi la verifica. Poi copia la risposta su
+Overleaf o TeXlyre.
+
+## Online, senza installare niente
+
+Serve un solo file: [`fancytests.sty`](https://github.com/Bradwave/fancytests/raw/main/fancytests.sty).
+
+### Overleaf
+
+1. Crea un progetto vuoto.
+2. Clicca sull'icona di caricamento, scegli *From external URL* e incolla:
+
+   ```
+   https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty
+   ```
+
+3. Nelle impostazioni scegli TeX Live 2023 o successivo.
+4. Incolla la verifica, o uno degli [esempi](examples), e compila.
+
+Per avere l'ultima versione, apri `fancytests.sty` e clicca su *Refresh*.
+
+### TeXlyre
+
+[TeXlyre](https://texlyre.github.io/texlyre/) è gratuito e compila dentro il browser:
+la verifica resta sul tuo computer.
+
+1. Crea un progetto LaTeX e trascinaci `fancytests.sty` e la verifica.
+2. Scegli un motore **BusyTeX**. Quelli SwiftLaTeX sono troppo vecchi.
+
+Funziona meglio con Chrome o Edge. I progetti stanno nel browser: ogni tanto
+esportane una copia. Con fancytests non è ancora stato provato.
+
+## Com'è fatta una verifica
+
+Se vuoi scriverla o ritoccarla a mano, è più leggibile di quanto sembri:
 
 ```latex
 \documentclass[10pt]{article}
-\usepackage[seed=2026]{fancytests}
-
-\testsetup{class=4M, subject=math, style=compact}
+\usepackage{fancytests}
+\testsetup{class=4M, subject=math}
 
 \begin{document}
 \testheader[date=20/03/2026, title={Logaritmi}]
@@ -43,144 +126,38 @@ to write for an [AI assistant](#write-a-test-with-an-ai-assistant).
     \end{choices}
 \end{parts}
 
-\vfill
 \finalscore
 \end{document}
 ```
 
-## Installation
+Numeri degli esercizi, lettere, punteggi e ordine delle risposte si sistemano da soli.
 
-`fancytests` is a single file, [`fancytests.sty`](fancytests.sty). Put it next
-to your `.tex` file.
+Tutto il resto è nel **manuale**: [PDF](docs/fancytests-doc.pdf) ·
+[scarica](https://github.com/Bradwave/fancytests/raw/main/docs/fancytests-doc.pdf) ·
+[English manual](docs/fancytests-doc-en.pdf).
 
-### Overleaf
+## Esempi
 
-1. Open your project, or create one with *New project → Blank project*.
-2. Click the upload icon above the file list, choose *From external URL* and paste
-
-   ```
-   https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty
-   ```
-
-   Keep the name `fancytests.sty`.
-3. In the project settings choose TeX Live 2023 or later.
-4. Write the test, or paste one from [`examples/`](examples), and recompile.
-
-Overleaf keeps the file linked: open it and click *Refresh* to get the latest
-version. To freeze a project on one release (a good idea for tests already
-given), put a tag in place of `main`, e.g. `…/fancytests/v1.2.0/fancytests.sty`.
-
-For the teacher copy, add a second file such as
-[`01-verifica-matematica-docente.tex`](examples/01-verifica-matematica-docente.tex)
-and choose it as *Main document* in the settings. The answer key `.key.csv` is
-among the output files, next to the logs.
-
-### TeXlyre
-
-[TeXlyre](https://texlyre.github.io/texlyre/) is a free, open-source editor that
-compiles inside your browser: the test stays on your computer.
-
-1. Download [`fancytests.sty`](https://github.com/Bradwave/fancytests/raw/main/fancytests.sty).
-2. Create a LaTeX project and drag `fancytests.sty` and your test into the file list.
-3. Choose a **BusyTeX** engine (TeX Live 2026). The SwiftLaTeX ones are based on TeX
-   Live 2020, too old for `fancytests`.
-
-There is no link to GitHub for a single file: to update, replace
-`fancytests.sty`. The projects live in the browser, so export a copy now and then.
-TeXlyre works best in Chrome or Edge; Safari is only partly supported.
-`fancytests` has not been tested on TeXlyre yet.
-
-### On your computer
-
-Requires TeX Live 2023 or later. Compile with `latexmk -pdf`, which repeats the
-compilation as needed.
-
-### Upgrading from 1.x
-
-Version 2.0.0 removes the `legacy` option and changes a
-few layout details. See [`MIGRATION.md`](MIGRATION.md).
-
-## Examples
-
-| File | Shows |
+| Esempio | PDF |
 |---|---|
-| [`01-verifica-matematica`](examples/01-verifica-matematica.tex) ([PDF](examples/01-verifica-matematica.pdf) · [teacher copy](examples/01-verifica-matematica-docente.pdf) · [reduced](examples/01-verifica-matematica-DSA.pdf)) | **Complete maths test**, two copies: questions in columns, quizzes with a graph beside them, answer table, numbers that change in every copy, a problem with a drawing, bonus exercise, footer |
-| [`02-verifica-fisica`](examples/02-verifica-fisica.tex) ([PDF](examples/02-verifica-fisica.pdf) · [teacher copy](examples/02-verifica-fisica-docente.pdf)) | **Complete physics test**: full header, quizzes with space for motivations, experimental graph, units, force diagrams, score table |
-| [`03-copie-e-correzione`](examples/03-copie-e-correzione.tex) ([PDF](examples/03-copie-e-correzione.pdf)) | Several copies with shuffled exercises, questions and options; answer key |
-| [`05-tabella-risposte`](examples/05-tabella-risposte.tex) ([PDF](examples/05-tabella-risposte.pdf)) | Answer table with motivation marks, grid space for motivations |
+| [Verifica di matematica](examples/01-verifica-matematica.tex): esponenziali e logaritmi, due copie | [studenti](examples/01-verifica-matematica.pdf) · [docente](examples/01-verifica-matematica-docente.pdf) · [DSA](examples/01-verifica-matematica-DSA.pdf) |
+| [Verifica di fisica](examples/02-verifica-fisica.tex): forze, moto ed energia | [studenti](examples/02-verifica-fisica.pdf) · [docente](examples/02-verifica-fisica-docente.pdf) |
+| [Copie e correzione](examples/03-copie-e-correzione.tex): tutto mescolato, con la chiave delle risposte | [PDF](examples/03-copie-e-correzione.pdf) |
+| [Tabella delle risposte](examples/05-tabella-risposte.tex): quiz da correggere in una riga | [PDF](examples/05-tabella-risposte.pdf) |
 
-If GitHub's preview stays blank (it can happen in Safari), use the download button
-at the top right of the file's page.
+Se l'anteprima di un PDF resta bianca (può succedere con Safari), usa il pulsante di
+download in alto a destra.
 
-The teacher copy and the reduced version are separate files of two or three
-lines that read the test and add an option.
+## Novità e versioni
 
-To compile an example locally, run `latexmk -pdf` inside `examples/` (the
-included `.latexmkrc` finds `fancytests.sty` in the parent folder) or copy
-`fancytests.sty` next to it.
+Le novità sono nel [`CHANGELOG`](CHANGELOG.md). Se hai verifiche scritte con una
+versione 1.x, leggi [come passare alla 2.0.0](MIGRATION.md).
 
-## Write a test with an AI assistant
+## Crediti
 
-This is how the author usually works: a conversation, in plain words. You
-describe the test, the assistant writes it, you look at the PDF and ask for
-changes, as you would with a colleague.
+`fancytests` nasce da `fancylessons`, il pacchetto originale **scritto a mano da Matteo
+Bramardi**. È stato riscritto insieme a [Claude](https://www.anthropic.com/claude)
+(Anthropic), che ha realizzato e provato gran parte del nuovo codice sotto la sua guida.
 
-> *Write a one-hour physics test for 3G on Newton's laws: 4 quizzes, one with a
-> figure, and 2 problems, 18 points in total.*
->
-> *The second problem is too hard. And make a reduced version for DSA.*
->
-> *Good. Now seven copies, and the teacher copy with solutions.*
-
-[`AI-GUIDE.md`](AI-GUIDE.md) teaches the package to the assistant: template,
-commands, figures, random numbers and common mistakes.
-
-- **Assistants that work on files** (Claude Code and similar): open them in a copy
-  of this repository, or give them its address. They can also compile the test and
-  check the pages.
-- **Chats** (Claude, ChatGPT, Gemini, …): attach the file or paste its link, and ask
-  for your test:
-  `https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md`. Then
-  compile the answer yourself, for example on [Overleaf](#overleaf).
-
-The package helps you check the result: the teacher copy shows every answer and
-solution, and the log warns about quizzes with no correct option or with two
-equal ones. Assistants do make mistakes, so always solve the test yourself before
-giving it to students, and never share students' personal data.
-
-## Main features
-
-- **Header** — full or compact, DSA boxes (`dsa=dsa|rid`), times, resit date.
-- **Scores** — per question (`pts`), per exercise, bonus, final table and grade
-  formula, computed automatically.
-- **Multiple choice** — `choices` with automatic columns, shuffled options,
-  fixed last option, answers that depend on a variant. Warnings for a missing
-  correct answer and for identical options, computed numbers included.
-- **Figures** — `\itemx[figure={...}]` puts a graph or drawing beside its
-  question; the two are shuffled together.
-- **Answer key** — `<document>.key.csv` with the correct letter for every copy.
-- **Answer table** — `\answergrid`: a compact band with answers, a small
-  motivation mark and the score of every multiple-choice question; correction
-  strips in the teacher copy.
-- **Randomisation** — one reproducible seed for options, questions, exercises,
-  variants (`\pick`) and numbers (`\randint`).
-- **Versions** — several copies, each with its own seed (`\copies`), reprint of
-  a single copy, reduced DSA version (`reduced`), teacher copy (`answers`) with
-  solutions attached to their questions.
-- **Footer** (optional) — space for the name, copy number and page x/y.
-- **Graphs and diagrams** — `ftplot` and TikZ styles for physics.
-- **Speed** — identical graphs are drawn only once; `nofigures` draft mode and
-  `cache` for figures.
-
-## Credits
-
-`fancytests` comes from `fancylessons`, the original package, **written by hand by
-Matteo Bramardi**. `fancytests` is its rewrite, co-authored with
-[Claude](https://www.anthropic.com/claude) (Anthropic), which wrote and tested
-most of the new code under the author's direction.
-
-## Licence
-
-Copyright © Matteo Bramardi. Distributed under the
-[LaTeX Project Public License 1.3c](https://www.latex-project.org/lppl/lppl-1-3c/)
-or later; the full text is in [`LICENSE`](LICENSE).
+Si può usare, modificare e condividere liberamente, secondo la
+[LaTeX Project Public License 1.3c](LICENSE). © Matteo Bramardi

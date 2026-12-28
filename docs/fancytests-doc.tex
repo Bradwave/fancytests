@@ -1,6 +1,6 @@
 \documentclass[10pt]{article}
 
-% The documentation loads the library itself: every example is compiled live.
+% Il manuale carica il pacchetto: ogni esempio viene compilato davvero.
 \usepackage[seed=2026]{fancytests}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -12,7 +12,7 @@
 \hypersetup{colorlinks, linkcolor=FriendlyDenim, urlcolor=FriendlyDenim}
 
 % ---------------------------------------------------------------------------
-% Documentation helpers
+% Comandi per il manuale
 % ---------------------------------------------------------------------------
 \lstdefinestyle{ftcode}{
   basicstyle=\ttfamily\footnotesize,
@@ -24,16 +24,16 @@
 }
 \lstset{style=ftcode}
 
-% code above, result below
+% codice sopra, risultato sotto
 \newtcblisting{example}{
   enhanced, colback=white, colframe=black!20, colbacklower=white,
   listing above text, sharp corners, boxrule=.5pt,
   segmentation style={black!20, solid},
   listing options={style=ftcode},
   before upper={\ResetAllScores\testsetup{subject=math}\ftDocNewCopy},
-  title={\small Example}, coltitle=black!70, colbacktitle=black!4,
+  title={\small Esempio}, coltitle=black!70, colbacktitle=black!4,
   fonttitle=\bfseries}
-% code only
+% solo codice
 \newtcblisting{code}{
   enhanced, colback=black!3, colframe=black!12, listing only, sharp corners,
   boxrule=.4pt, listing options={style=ftcode}}
@@ -46,28 +46,28 @@
 \newcommand*{\marg}[1]{\texttt{\{}\meta{#1}\texttt{\}}}
 \newcommand*{\oarg}[1]{\texttt{[}\meta{#1}\texttt{]}}
 
-% key tables
+% tabelle delle chiavi
 \newenvironment{keys}
   {\par\smallskip\noindent\small
    \renewcommand{\arraystretch}{1.25}%
    \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}
                           >{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}X@{}}
-   \toprule \textbf{Key} & \textbf{Default} & \textbf{Meaning}\\ \midrule}
+   \toprule \textbf{Chiave} & \textbf{Predefinito} & \textbf{Significato}\\ \midrule}
   {\bottomrule\endtabularx\par\smallskip}
 
 \newenvironment{cmds}
   {\par\smallskip\noindent\small
    \renewcommand{\arraystretch}{1.25}%
    \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}X@{}}
-   \toprule \textbf{Command} & \textbf{Meaning}\\ \midrule}
+   \toprule \textbf{Comando} & \textbf{Significato}\\ \midrule}
   {\bottomrule\endtabularx\par\smallskip}
 
 \newcommand*{\note}[1]{%
   \par\smallskip\noindent
-  \colorbox{FriendlyYellow!18}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Note.} #1}}%
+  \colorbox{FriendlyYellow!18}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Nota.} #1}}%
   \par\smallskip}
 
-% every example is a separate copy (its own answer table)
+% ogni esempio e' una copia separata (con la sua tabella delle risposte)
 \ExplSyntaxOn
 \NewDocumentCommand \ftDocNewCopy { } { \int_gincr:N \g__ft_version_int }
 \ExplSyntaxOff
@@ -76,7 +76,7 @@
 \newcommand*{\ftmline}{\ft@mline}
 \makeatother
 
-% the test header switches the page style off: keep page numbers in the manual
+% \testheader toglie il numero di pagina: nel manuale va tenuto
 \NewCommandCopy\ftOrigTestheader\testheader
 \RenewDocumentCommand\testheader{O{}}{\ftOrigTestheader[#1]\pagestyle{plain}}
 
@@ -85,10 +85,10 @@
 \linespread{1.1}
 
 \title{\Huge\bfseries fancytests\\[.3em]
-  \Large\mdseries Maths and physics tests in \LaTeX}
+  \Large\mdseries Verifiche di matematica e fisica in \LaTeX}
 \author{Matteo Bramardi\\[.2em]
-  \normalsize co-authored with Claude (Anthropic)}
-\date{Version 2.0.0 --- December 2026}
+  \normalsize con la collaborazione di Claude (Anthropic)}
+\date{Versione 2.0.0 --- dicembre 2026}
 
 \begin{document}
 \pagestyle{plain}
@@ -97,67 +97,63 @@
 
 \begin{abstract}
 \noindent
-\textsf{fancytests} is a \LaTeX{} package for writing school tests in
-mathematics and physics. Every command takes named options
-(\texttt{key=value}).
+\textsf{fancytests} è un pacchetto \LaTeX{} per scrivere verifiche di matematica
+e fisica. Pensa lui a intestazione, numerazione, punteggi, quesiti a risposta
+multipla mescolati, copie diverse, versione ridotta per studenti con DSA e copia
+del docente con le soluzioni: tutto da un solo file.
 
-It provides: a test header (full or compact) with the boxes required for
-students with DSA; exercises and questions with automatic score totals;
-multiple-choice questions with shuffled options and an exported answer key;
-reproducible randomisation of variants, numbers, questions and exercises;
-several copies, reduced versions and teacher copies with solutions from the
-same source; questions with a figure beside them; standard styles for function graphs and physics diagrams.
+Non serve leggere questo manuale per cominciare: si può partire dagli esempi, o
+farsi scrivere la verifica da un assistente AI (il README spiega come). Qui si
+trova ogni comando, quando serve.
 \end{abstract}
 
 \tableofcontents
 \newpage
 
 %% ===========================================================================
-\section{Getting started}
+\section{Per cominciare}
 %% ===========================================================================
 
-\subsection{About this package}
+\subsection{Il pacchetto}
 
-\textsf{fancytests} contains only what is needed to write tests, with a uniform
-\texttt{key=value} syntax, and loads as few packages as possible to keep
-compilation fast.
+Tutti i comandi si usano allo stesso modo, con opzioni che hanno un nome:
+\texttt{chiave=valore}. Le opzioni sono sempre facoltative: senza, vale il
+valore predefinito indicato nelle tabelle.
 
-Version 2.0.0 removed the \opt{legacy} option of the 1.x versions; the file
-\texttt{MIGRATION.md} in the repository lists the old commands and their
-replacements, and the few changes that can affect the layout of tests written
-for 1.x.
+La cartella \texttt{examples} del repository contiene una verifica completa di
+matematica e una di fisica, ciascuna con la copia del docente: sono il miglior
+punto di partenza.
 
-The \texttt{examples} folder of the repository contains a complete maths test
-and a complete physics test, each with its teacher copy: they are the best
-starting point for a new test.
+La versione 2.0.0 non ha più l'opzione \opt{legacy} delle versioni 1.x. Il file
+\texttt{MIGRATION.md} elenca i vecchi comandi con i loro sostituti e le poche
+novità che possono cambiare l'impaginazione delle verifiche già scritte.
 
-\textsf{fancytests} comes from \textsf{fancylessons}, the original package, written
-by hand by Matteo Bramardi. This rewrite and its manual were co-authored with
-Claude, an AI model by Anthropic, which wrote and tested most of the new code
-under the author's direction.
+\textsf{fancytests} nasce da \textsf{fancylessons}, il pacchetto originale scritto
+a mano da Matteo Bramardi. Questa riscrittura e il manuale sono stati realizzati
+insieme a Claude, un modello di AI di Anthropic, che ha scritto e provato gran
+parte del nuovo codice sotto la sua guida.
 
-\subsection{Installation}
+\subsection{Installazione}
 
-The package is a single file, \texttt{fancytests.sty}. Put it in the same
-folder as the document and load it in the preamble.
+Il pacchetto è un solo file, \texttt{fancytests.sty}: basta metterlo nella
+cartella della verifica.
 
-On Overleaf, the simplest way to keep it up to date is to link it from GitHub:
-\emph{Upload} $\to$ \emph{From external URL}, with the address
+Su Overleaf conviene collegarlo a GitHub: \emph{Upload} $\to$ \emph{From external
+URL}, con l'indirizzo
 \begin{center}\small
 \texttt{https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty}
 \end{center}
-The \emph{Refresh} button of the linked file downloads the latest version.
-Replace \texttt{main} with a release tag (e.g.\ \texttt{v1.2.0}) to freeze a
-project on that version, which is advisable for tests already given.
+Il pulsante \emph{Refresh} del file scarica l'ultima versione. Per bloccare un
+progetto su una versione precisa, utile per le verifiche già svolte, si scrive il
+suo nome al posto di \texttt{main} (per esempio \texttt{v1.2.0}).
 
-\note{On Overleaf, use \TeX{} Live 2023 or later (Menu $\to$ Settings $\to$
-\TeX{} Live version). Older versions lack some \LaTeX3 functions used by the
-package.}
+\note{Serve \TeX{} Live 2023 o successivo. Su Overleaf si sceglie nelle
+impostazioni del progetto.}
 
-The README of the repository gives the steps for Overleaf and for TeXlyre, an
-editor that compiles inside the browser.
+Il README spiega passo per passo come usarlo su Overleaf, su TeXlyre (che compila
+dentro il browser) e sul proprio computer con un assistente AI.
 
-\subsection{A minimal test}
+\subsection{Una verifica minima}
 
 \begin{code}
 \documentclass[10pt]{article}
@@ -195,253 +191,250 @@ editor that compiles inside the browser.
 \end{document}
 \end{code}
 
-The package already loads \textsf{babel} (Italian), \textsf{geometry},
+Il pacchetto carica già \textsf{babel} (italiano), \textsf{geometry},
 \textsf{amsmath}, \textsf{amssymb}, \textsf{mathtools}, \textsf{tabularx},
 \textsf{booktabs}, \textsf{enumitem}, \textsf{xcolor}, \textsf{bm},
-\textsf{cancel}, \textsf{tikz}, and, unless disabled, \textsf{pgfplots} and
-\textsf{siunitx}. Do not load them again with different options.
+\textsf{cancel}, \textsf{tikz} e, se non disattivati, \textsf{pgfplots} e
+\textsf{siunitx}: ricaricarli con opzioni diverse può dare errori. Tutti gli altri
+pacchetti si possono aggiungere come al solito.
 
-\subsection{Package options}
+\subsection{Opzioni del pacchetto}
 
-Options are given when loading the package:
+Si indicano quando si carica il pacchetto:
 \verb|\usepackage[seed=42, answers]{fancytests}|.
 
 \begin{keys}
-\key{subject} & \opt{math} & Default subject: \opt{math} or \opt{physics}.
-  Sets the colour (blue or green) and the word in the title.\\
-\key{plots} & \opt{true} & Load \textsf{pgfplots}. With \opt{false} the
-  \env{ftplot} environment is not available, but loading is faster.\\
-\key{units} & \opt{true} & Load \textsf{siunitx} (for \cs{qty}, \cs{num}, \ldots),
-  set up with the decimal comma.\\
-\key{seed} & \opt{1} & Seed of the random generator (section~\ref{sec:random}).
-  \opt{0} = a different seed at every compilation.\\
-\key{answers} & off & Teacher copy: correct options highlighted, \env{solution}
-  boxes printed.\\
-\key{reduced} & off & Reduced (DSA) version: questions marked \key{noreduced}
-  are left out.\\
-\key{nofigures} & off & Fast draft: every TikZ picture and graph is replaced by
-  an empty frame. Frames only approximate the size of the figures, so page
-  breaks can differ; numbers drawn inside a figure are not drawn.\\
-\key{cache} & off & Store figures and recompile them only when their code
-  changes (package \textsf{memoize}). Needs shell escape, which is enabled on
+\key{subject} & \opt{math} & Materia: \opt{math} o \opt{physics}. Decide il colore
+  (blu o verde) e la parola nel titolo.\\
+\key{plots} & \opt{true} & Carica \textsf{pgfplots}. Con \opt{false} non si può
+  usare \env{ftplot}, ma il caricamento è più veloce.\\
+\key{units} & \opt{true} & Carica \textsf{siunitx} (\cs{qty}, \cs{num}, \ldots),
+  già impostato con la virgola decimale.\\
+\key{seed} & \opt{1} & Seme delle scelte casuali (sezione~\ref{sec:random}).
+  \opt{0} = diverso a ogni compilazione.\\
+\key{answers} & no & Copia del docente: evidenzia le risposte corrette e stampa le
+  soluzioni (\env{solution}).\\
+\key{reduced} & no & Versione ridotta (DSA): omette i quesiti con
+  \key{noreduced}.\\
+\key{nofigures} & no & Bozza veloce: al posto di grafici e figure mette riquadri
+  vuoti. Le dimensioni sono approssimate, quindi i cambi di pagina possono essere
+  diversi; i numeri casuali dentro le figure non vengono estratti.\\
+\key{cache} & no & Conserva le figure e le ridisegna solo quando cambia il loro
+  codice (pacchetto \textsf{memoize}). Richiede \emph{shell escape}, attivo su
   Overleaf.\\
 \end{keys}
 
-\subsection{Compilation speed}
+\subsection{Velocità di compilazione}
 
-Most of the compilation time is spent loading packages and drawing graphs.
+Il tempo se ne va quasi tutto nel caricare i pacchetti e nel disegnare i grafici.
 
-A graph (\env{ftplot}) that is identical to one already drawn is copied instead
-of being drawn again, so further copies of a test cost very little. This is
-automatic. A graph is drawn again whenever something could change it: different
-code or options, another font size, colour, line width or \cs{pgfplotsset};
-graphs that contain \cs{pick}, \cs{randint}, \cs{useval}, random functions or
-commands defined by you are always drawn. If a repeated graph is ever wrong,
-\cs{testsetup}\verb|{reuse=false}| switches this off.
+Un grafico (\env{ftplot}) identico a uno già disegnato viene copiato: le copie in
+più di una verifica costano quindi pochissimo. È automatico. Il grafico viene
+ridisegnato quando qualcosa potrebbe cambiarlo: codice, opzioni, dimensione del
+testo, colore, spessore delle linee, \cs{pgfplotsset}. I grafici che contengono
+\cs{pick}, \cs{randint}, \cs{useval}, funzioni casuali o comandi definiti
+dall'utente vengono sempre ridisegnati. Se un grafico ripetuto risultasse
+sbagliato, \cs{testsetup}\verb|{reuse=false}| disattiva la copia.
 
-To speed things up further:
+Per andare ancora più veloci:
 
 \begin{itemize}[nosep]
-\item while writing, use \opt{nofigures}: pictures become placeholders;
-\item use \opt{cache}: each picture is drawn once and reused until its code
-  changes. The first two compilations are slower, the following ones much
-  faster;
-\item if a test has no graphs, use \opt{plots=false}.
+\item mentre si scrive, \opt{nofigures} sostituisce le figure con riquadri;
+\item \opt{cache} disegna ogni figura una volta sola. Le prime due compilazioni
+  sono più lente, le successive molto più rapide;
+\item se la verifica non ha grafici, \opt{plots=false}.
 \end{itemize}
 
-\note{With \opt{cache}, a picture whose content depends on randomisation
-through a macro defined elsewhere (e.g.\ a shuffled graph stored in a macro)
-cannot be recognised as changed. After changing such pictures or the seed,
-use \emph{Recompile from scratch} on Overleaf, which empties the cache.}
+\note{Con \opt{cache}, una figura che dipende da scelte casuali fatte altrove (per
+esempio un grafico mescolato e salvato in un comando) non viene riconosciuta come
+cambiata. Dopo aver modificato figure di questo tipo o il seme, su Overleaf si usa
+\emph{Recompile from scratch}, che svuota la cache.}
 
 %% ===========================================================================
-\section{Global settings: \cs{testsetup}}
+\section{Impostazioni generali: \cs{testsetup}}
 %% ===========================================================================
 
-\cs{testsetup}\marg{keys} sets options for everything that follows. In the
-preamble it sets the defaults of the document; the same keys can be given to
-\cs{testheader} for a single test, or to \cs{copies} for a set of copies
-(section~\ref{sec:copies}).
+\cs{testsetup}\marg{chiavi} imposta le opzioni per tutto ciò che segue. Si scrive di
+solito prima di \verb|\begin{document}|. Le stesse chiavi si possono dare a
+\cs{testheader} per una sola verifica, o a \cs{copies} per un gruppo di copie
+(sezione~\ref{sec:copies}).
 
-\subsection{Header and footer}
+\subsection{Intestazione e piè di pagina}
 
 \begin{keys}
-\key{subject} & \opt{math} & \opt{math} / \opt{physics} (also \opt{matematica},
-  \opt{fisica}); any other text is printed as given.\\
-\key{class} & --- & Class, e.g.\ \opt{4M}.\\
-\key{date} & empty & Date; when empty, a blank \_\_/\_\_/\_\_\_\_ is printed.\\
-\key{title} & empty & Subtitle of the test (topic).\\
-\key{type} & \opt{Verifica} & Type of test: \opt{Verifica}, \opt{Test},
-  \opt{Interrogazione}, \ldots\\
-\key{style} & \opt{full} & Header layout: \opt{full} or \opt{compact}.\\
-\key{titlebreak} & \opt{auto} & Compact header only: put the title on its own
-  line when it does not fit next to the subject (\opt{auto}), always
-  (\opt{always}) or never, letting it wrap (\opt{never}).\\
-\key{dsa} & \opt{none} & DSA boxes: \opt{none}, \opt{dsa}, \opt{rid}
-  (section~\ref{sec:header}).\\
-\key{timing} & \opt{true} & Print start, end and hand-in time fields.\\
-\key{recovery} & empty & Date of the original test, for a resit
-  (``recupero del \ldots'').\\
-\key{gradebox} & \opt{VOTO} & Label of the grade box.\\
-\key{showversion} & off & Print the copy number next to the class (\#1, \#2,
-  \ldots).\\
-\key{footer} & off & Footer with test, class, copy number (with
-  \key{showversion}) and page ``x/y'' of the copy; from the second page also a
-  space for the name (section~\ref{sec:footer}).\\
+\key{subject} & \opt{math} & \opt{math} / \opt{physics} (anche \opt{matematica},
+  \opt{fisica}); qualsiasi altro testo viene stampato così com'è.\\
+\key{class} & --- & Classe, per esempio \opt{4M}.\\
+\key{date} & vuota & Data; se manca, si stampa \_\_/\_\_/\_\_\_\_ da compilare.\\
+\key{title} & vuoto & Sottotitolo, cioè l'argomento.\\
+\key{type} & \opt{Verifica} & \opt{Verifica}, \opt{Test}, \opt{Interrogazione},
+  \ldots\\
+\key{style} & \opt{full} & Intestazione estesa (\opt{full}) o compatta
+  (\opt{compact}).\\
+\key{titlebreak} & \opt{auto} & Solo intestazione compatta: il titolo va su una riga
+  propria quando non ci sta accanto alla materia (\opt{auto}), sempre
+  (\opt{always}) o mai (\opt{never}).\\
+\key{dsa} & \opt{none} & Caselle DSA: \opt{none}, \opt{dsa}, \opt{rid}
+  (sezione~\ref{sec:header}).\\
+\key{timing} & \opt{true} & Campi per ora di inizio, fine e consegna.\\
+\key{recovery} & vuota & Data della verifica originale, per un recupero
+  («recupero del \ldots»).\\
+\key{gradebox} & \opt{VOTO} & Scritta sul riquadro del voto.\\
+\key{showversion} & no & Stampa il numero della copia accanto alla classe (\#1,
+  \#2, \ldots).\\
+\key{footer} & no & Piè di pagina con verifica, classe, numero della copia (se c'è
+  \key{showversion}) e pagina «x/y»; dalla seconda pagina anche lo spazio per il
+  nome (sezione~\ref{sec:footer}).\\
 \end{keys}
 
-The header keys also accept Italian names: \key{materia}, \key{classe},
-\key{data}, \key{titolo}, \key{tipo}, \key{orari}, \key{recupero}, \key{voto}.
+Le chiavi dell'intestazione hanno anche un nome italiano: \key{materia},
+\key{classe}, \key{data}, \key{titolo}, \key{tipo}, \key{orari}, \key{recupero},
+\key{voto}.
 
-\subsection{Versions and random choices}
+\subsection{Versioni e scelte casuali}
 
 \begin{keys}
-\key{answers} & off & Same as the package option, but can be switched on and
-  off inside the document.\\
-\key{solutions} & \opt{all} & Teacher copy: print the solutions in \opt{all}
-  the copies or only in the \opt{first} one.\\
-\key{diff-marks} & \opt{always} & Difficulty squares: \opt{always}, or only in
-  the \opt{teacher} copy.\\
-\key{reduced} & off & Reduced version: questions marked \key{noreduced} are
-  left out.\\
-\key{seed} & \opt{1} & Restart the random generator from this seed
-  (\opt{0} = a different one at every compilation).\\
-\key{shuffle} & \opt{true} & Shuffle multiple-choice options.\\
-\key{shuffleparts} & \opt{false} & Shuffle the questions of every \env{parts}.\\
-\key{reuse} & \opt{true} & Copy identical graphs instead of drawing them
-  again.\\
+\key{answers} & no & Come l'opzione del pacchetto, ma si può attivare e disattivare
+  dentro il documento.\\
+\key{solutions} & \opt{all} & Copia del docente: soluzioni in tutte le copie
+  (\opt{all}) o solo nella prima (\opt{first}).\\
+\key{diff-marks} & \opt{always} & Quadratini della difficoltà: sempre
+  (\opt{always}) o solo nella copia del docente (\opt{teacher}).\\
+\key{reduced} & no & Versione ridotta: omette i quesiti con \key{noreduced}.\\
+\key{seed} & \opt{1} & Riparte da questo seme (\opt{0} = diverso a ogni
+  compilazione).\\
+\key{shuffle} & \opt{true} & Mescola le opzioni a risposta multipla.\\
+\key{shuffleparts} & \opt{false} & Mescola i quesiti di ogni \env{parts}.\\
+\key{reuse} & \opt{true} & Copia i grafici identici invece di ridisegnarli.\\
 \end{keys}
 
-\subsection{Questions and scores}
+\subsection{Quesiti e punteggi}
 
 \begin{keys}
-\key{labels} & \opt{box} & Labels of multiple-choice options: \opt{box}
-  ($\square$), \opt{letters} (A, B, C, \ldots) or \opt{boxed} (letters in
-  small boxes).\\
-\key{mcq} & \opt{none} & Where multiple-choice questions are graded:
-  \opt{none}, \opt{band} (answer table) or \opt{margin}
-  (section~\ref{sec:answertable}).\\
-\key{motivation} & \opt{0} & Space for the motivation after the options of
-  multiple-choice questions, in lines (\opt{0} = none).\\
-\key{motivation-style} & \opt{blank} & \opt{blank} (empty space) or \opt{grid}
-  (light grey squares).\\
-\key{motivation-mark} & \opt{below} & Look of the motivation mark:
-  \opt{line}, \opt{below} (line with a tiny M underneath) or \opt{label}
-  (tiny M before the line).\\
-\key{margin-mark} & \opt{side} & With \opt{mcq=margin}: motivation mark
-  left of the score box (\opt{side}) or centred below it (\opt{below}).\\
-\key{grid-frame} & \opt{rules} & Frame of the answer table: \opt{cells},
-  \opt{rules} or \opt{lines} (section~\ref{sec:answertable}).\\
-\key{figwidth} & \verb|.35\linewidth| & Width of the figures beside the
-  questions (section~\ref{sec:figures}).\\
-\key{scores} & \opt{true} & Score boxes next to the questions. With
-  \opt{false} no score box is printed and the text of the questions reaches
-  the right margin (useful for exercise sheets, together with
-  \key{autoclose=false}); points are still added up.\\
-\key{decimal} & \opt{.} & Decimal mark in the score boxes.\\
-\key{opacity} & \opt{12} & Intensity (\%) of the coloured score boxes.\\
-\key{grade-min}, \key{grade-max} & \opt{2}, \opt{10} & Lowest and highest grade
-  in the grade formula.\\
-\key{final} & \opt{compact} & Default style of \cs{finalscore}.\\
-\key{autoclose} & \opt{true} & Close automatically an exercise left open
-  (section~\ref{sec:exercises}).\\
+\key{labels} & \opt{box} & Etichette delle opzioni: \opt{box} ($\square$),
+  \opt{letters} (A, B, C, \ldots) o \opt{boxed} (lettere in un quadratino).\\
+\key{mcq} & \opt{none} & Dove si correggono i quesiti a risposta multipla:
+  \opt{none}, \opt{band} (tabella delle risposte) o \opt{margin}
+  (sezione~\ref{sec:answertable}).\\
+\key{motivation} & \opt{0} & Righe di spazio per la motivazione dopo le opzioni
+  (\opt{0} = nessuna).\\
+\key{motivation-style} & \opt{blank} & Spazio bianco (\opt{blank}) o a quadretti
+  grigi (\opt{grid}).\\
+\key{motivation-mark} & \opt{below} & Aspetto del segno di motivazione: \opt{line},
+  \opt{below} (linea con una piccola M sotto) o \opt{label} (piccola M prima
+  della linea).\\
+\key{margin-mark} & \opt{side} & Con \opt{mcq=margin}: segno a sinistra del
+  punteggio (\opt{side}) o centrato sotto (\opt{below}).\\
+\key{grid-frame} & \opt{rules} & Cornice della tabella delle risposte:
+  \opt{cells}, \opt{rules} o \opt{lines} (sezione~\ref{sec:answertable}).\\
+\key{figwidth} & \verb|.35\linewidth| & Larghezza delle figure accanto ai quesiti
+  (sezione~\ref{sec:figures}).\\
+\key{scores} & \opt{true} & Riquadri dei punti accanto ai quesiti. Con
+  \opt{false} spariscono e il testo arriva al margine destro: utile per le schede
+  di esercizi, insieme a \key{autoclose=false}. I punti vengono comunque
+  sommati.\\
+\key{decimal} & \opt{.} & Separatore decimale nei punteggi.\\
+\key{opacity} & \opt{12} & Intensità (\%) del colore dei riquadri.\\
+\key{grade-min}, \key{grade-max} & \opt{2}, \opt{10} & Voto minimo e massimo nella
+  formula.\\
+\key{final} & \opt{compact} & Stile predefinito di \cs{finalscore}.\\
+\key{autoclose} & \opt{true} & Chiude da solo un esercizio lasciato aperto
+  (sezione~\ref{sec:exercises}).\\
 \end{keys}
 
 %% ===========================================================================
-\section{The header}\label{sec:header}
+\section{L'intestazione}\label{sec:header}
 %% ===========================================================================
 
-\cs{testheader}\oarg{keys} starts a new test: it prints the header, resets
-exercise numbers and scores and increases the copy number. It accepts all the
-keys of \cs{testsetup}; the values given here hold for this whole test, until
-the next \cs{testheader}, and then return to the previous ones (except
+\cs{testheader}\oarg{chiavi} comincia una nuova verifica: stampa l'intestazione,
+azzera numeri degli esercizi e punteggi e passa alla copia successiva. Accetta
+tutte le chiavi di \cs{testsetup}: i valori dati qui valgono per tutta questa
+verifica, fino al \cs{testheader} successivo, poi tornano quelli di prima (tranne
 \key{seed}).
 
-\subsection{Full header}
+\subsection{Intestazione estesa}
 
 \begin{example}
 \testheader[class=4M, date=20/03/2026,
   title={Logaritmo, equazioni esponenziali e logaritmiche}]
 \end{example}
 
-\subsection{Compact header}
+\subsection{Intestazione compatta}
 
-\key{style=compact} uses about half the height. The title and the class share
-the first row, names and times share the second, the DSA boxes and the resit
-date go on an optional third row. A thin rule closes the header. When the
-title does not fit on the first row it moves, as a whole, to a row of its own
-(key \key{titlebreak}).
+\key{style=compact} occupa circa metà dell'altezza. Se il titolo non ci sta sulla
+prima riga, passa intero su una riga propria (chiave \key{titlebreak}).
 
 \begin{example}
 \testheader[style=compact, class=4M, subject=physics,
   title={Onde e acustica}, dsa=dsa, recovery=12/05/2026]
 \end{example}
 
-\subsection{DSA boxes, times, resits}
+\subsection{Caselle DSA, orari, recuperi}
 
 \begin{itemize}[nosep]
 \item \key{dsa=dsa}: \emph{Schemi e calcolatrice}, \emph{Riduzione es./tempo
   aggiuntivo}, \emph{Compensazione};
 \item \key{dsa=rid}: \emph{Uso della calcolatrice}, \emph{Uso di schemi/mappe},
   \emph{Riduzione es./tempo aggiuntivo};
-\item \key{dsa=none}: no boxes.
+\item \key{dsa=none}: nessuna casella.
 \end{itemize}
-\key{timing=false} removes the time fields (e.g.\ for oral tests);
-\key{recovery=}\meta{date} prints ``recupero del \meta{date}''.
+\key{timing=false} toglie gli orari (per esempio nelle interrogazioni);
+\key{recovery=}\meta{data} stampa «recupero del \meta{data}».
 
 \begin{example}
 \testheader[class=4G, type=Interrogazione, subject=physics,
   timing=false, date=02/02/2026]
 \end{example}
 
-\subsection{Footer}\label{sec:footer}
+\subsection{Piè di pagina}\label{sec:footer}
 
-By default the pages of a test have no footer. \cs{testsetup}\verb|{footer}|
-adds one, useful when sheets can get mixed up:
+Di norma le pagine non hanno piè di pagina. \cs{testsetup}\verb|{footer}| ne
+aggiunge uno, comodo se i fogli possono mescolarsi:
 \begin{center}
 \fbox{\parbox{.95\linewidth}{\scriptsize\color{black!65}Nome e cognome:
 \dotline{16em}\hfill Verifica di Matematica | Classe 4M | Copia \#2 | pag.\ 2/2}}
 \end{center}
-The name field is left out on the first page, where the header already has it.
-Pages are counted separately for each copy. The total is known after a second
-compilation, which Overleaf runs by itself. Leave a bottom margin of at least
-\qty{15}{mm}.
+Nella prima pagina il nome non c'è, perché è già nell'intestazione. Le pagine si
+contano separatamente per ogni copia. Il totale compare dopo la seconda
+compilazione, che Overleaf esegue da solo. Il margine inferiore deve essere di
+almeno \qty{15}{mm}.
 
 %% ===========================================================================
-\section{Exercises}\label{sec:exercises}
+\section{Esercizi}\label{sec:exercises}
 %% ===========================================================================
 
-\cs{exercise}\oarg{keys} prints the heading ``Esercizio $n$'' followed by the
-text of the exercise.
+\cs{exercise}\oarg{chiavi} stampa «Esercizio $n$», seguito dal testo.
 
 \begin{keys}
-\key{diff} & --- & Difficulty from 1 to 3, shown as coloured squares.\\
-\key{title} & --- & A different heading, e.g.\ \opt{title=Test intermedi}.
-  \cs{exercise}\verb|[Test intermedi]| also works.\\
-\key{bonus} & off & Bonus exercise: heading ``Esercizio Bonus*'', points go to
-  the bonus, not to the total. \cs{bonusexercise} is a shortcut.\\
-\key{motivation} & --- & Motivation space for the multiple-choice questions of
-  this exercise, in lines (section~\ref{sec:answertable}).\\
-\key{fixed}, \key{follow} & --- & Used only when exercises are shuffled
-  (section~\ref{sec:shuffle}).\\
+\key{diff} & --- & Difficoltà da 1 a 3, indicata con quadratini colorati.\\
+\key{title} & --- & Un titolo diverso, per esempio \opt{title=Test intermedi}.
+  Funziona anche \cs{exercise}\verb|[Test intermedi]|.\\
+\key{bonus} & no & Esercizio bonus: titolo «Esercizio Bonus*», punti fuori dal
+  totale. \cs{bonusexercise} è l'abbreviazione.\\
+\key{motivation} & --- & Righe per la motivazione nei quesiti a risposta multipla
+  di questo esercizio (sezione~\ref{sec:answertable}).\\
+\key{fixed}, \key{follow} & --- & Solo per gli esercizi mescolati
+  (sezione~\ref{sec:shuffle}).\\
 \end{keys}
 
-An exercise starts on a new page when fewer than four lines are left, so that
-its heading is never alone at the bottom.
+Se in fondo alla pagina restano meno di quattro righe, l'esercizio comincia nella
+pagina successiva: il titolo non rimane mai solo.
 
-\subsection{Closing an exercise}
+\subsection{Chiudere un esercizio}
 
-\cs{exercisescore}\oarg{keys} closes the exercise and prints its score box on
-the right. Without options the score is the sum of the questions. Options:
-\key{pts} imposes the score (\cs{exercisescore}\verb|[5]| is the same as
-\verb|[pts=5]|), \key{label} changes the label (default E1, E2, \ldots),
-\key{short} makes the box narrower. For bonus exercises use
-\cs{bonusexercisescore}; \cs{bonusexercisenote} prints the explanatory note.
+L'esercizio si chiude da solo quando comincia il successivo o con
+\cs{finalscore} (chiave \key{autoclose}), e stampa il suo punteggio: la somma dei
+quesiti.
 
-If an exercise is not closed, the next \cs{exercise} or \cs{finalscore} closes
-it (key \key{autoclose}). With \cs{vfill}\cs{finalscore} the score box of the last
-exercise stays next to the exercise, above the empty space. Close it explicitly before a \cs{newpage}, otherwise
-the score box ends up at the top of the next page.
+Per chiuderlo a mano si usa \cs{exercisescore}\oarg{chiavi}: \key{pts} impone il
+punteggio (\cs{exercisescore}\verb|[5]| equivale a \verb|[pts=5]|), \key{label}
+cambia l'etichetta (E1, E2, \ldots), \key{short} stringe il riquadro. Per il bonus
+ci sono \cs{bonusexercisescore} e \cs{bonusexercisenote}, che stampa la nota
+esplicativa.
+
+Conviene chiuderlo a mano prima di un \cs{newpage}, altrimenti il punteggio finisce
+in cima alla pagina dopo. Con \cs{vfill}\cs{finalscore} il punteggio dell'ultimo
+esercizio resta invece accanto all'esercizio.
 
 \begin{example}
 \exercise[diff=2] Un'onda si propaga con velocità $v = \qty{340}{m/s}$.
@@ -460,40 +453,39 @@ the score box ends up at the top of the next page.
 \end{example}
 
 %% ===========================================================================
-\section{Questions: the \env{parts} environment}
+\section{Quesiti: l'ambiente \env{parts}}
 %% ===========================================================================
 
-Questions are written inside \env{parts}, one \cs{itemx} each. Letters
-continue across several \env{parts} of the same exercise and restart at every
-\cs{exercise}. The score of each question appears at the right of its first
-line.
+I quesiti si scrivono dentro \env{parts}, uno per ogni \cs{itemx}. Le lettere
+continuano se nello stesso esercizio ci sono più \env{parts} e ripartono a ogni
+\cs{exercise}. I punti compaiono a destra della prima riga del quesito.
 
-\subsection{Options of \env{parts}}
+\subsection{Opzioni di \env{parts}}
 
 \begin{keys}
-\key{stretch} & \opt{1.5} & Spacing between questions, as a multiple of the
-  line height (\opt{1} = no extra space).\\
-\key{cols} & \opt{1} & Number of columns; questions fill the rows from left to
-  right.\\
-\key{start} & --- & Letter to start from (\opt{start=3} starts at ``c'').\\
-\key{ragged} & off & Ragged-right text instead of justified.\\
-\key{shuffle} & off & Shuffle the questions (section~\ref{sec:shuffle}).\\
+\key{stretch} & \opt{1.5} & Distanza tra i quesiti, in multipli dell'altezza della
+  riga (\opt{1} = nessuno spazio in più).\\
+\key{cols} & \opt{1} & Numero di colonne; i quesiti riempiono le righe da sinistra
+  a destra.\\
+\key{start} & --- & Lettera da cui partire (\opt{start=3} parte da «c»).\\
+\key{ragged} & no & Testo allineato a sinistra invece che giustificato.\\
+\key{shuffle} & no & Mescola i quesiti (sezione~\ref{sec:shuffle}).\\
 \end{keys}
 
-\subsection{Options of \cs{itemx}}
+\subsection{Opzioni di \cs{itemx}}
 
 \begin{keys}
-\key{pts} & --- & Points of the question; added to the exercise.\\
-\key{diff} & --- & Difficulty 1--3, squares at the left of the letter.\\
-\key{mark} & off & Highlight the letter.\\
-\key{upper} & off & Capital letter.\\
-\key{noreduced} & off & Leave the question out of the reduced version.\\
-\key{figure} & --- & A figure beside the question, on its left
-  (section~\ref{sec:figures}).\\
-\key{figwidth} & \verb|.35\linewidth| & Width reserved for the figure.\\
-\key{motivation} & --- & Space after the question, in lines: for the motivation
-  of a multiple-choice question or for the answer to an open one.\\
-\key{fixed}, \key{follow} & --- & For shuffled questions.\\
+\key{pts} & --- & Punti del quesito, sommati a quelli dell'esercizio.\\
+\key{diff} & --- & Difficoltà da 1 a 3, con quadratini a sinistra della lettera.\\
+\key{mark} & no & Evidenzia la lettera.\\
+\key{upper} & no & Lettera maiuscola.\\
+\key{noreduced} & no & Omette il quesito nella versione ridotta.\\
+\key{figure} & --- & Una figura accanto al quesito, a sinistra
+  (sezione~\ref{sec:figures}).\\
+\key{figwidth} & \verb|.35\linewidth| & Larghezza riservata alla figura.\\
+\key{motivation} & --- & Righe di spazio dopo il quesito: per motivare una risposta
+  multipla o per rispondere a una domanda aperta.\\
+\key{fixed}, \key{follow} & --- & Per i quesiti mescolati.\\
 \end{keys}
 
 \begin{example}
@@ -506,14 +498,13 @@ line.
 \end{parts}
 \end{example}
 
-\subsection{A figure beside a question}\label{sec:figures}
+\subsection{Una figura accanto a un quesito}\label{sec:figures}
 
-\cs{itemx}\verb|[figure={...}]| puts a graph, a TikZ picture or an image on the
-left of its question. Figure and question are vertically centred and move
-together when questions are shuffled; in the reduced version they are left out
-together. Inside \key{figure}, \cs{linewidth} is the width reserved for the
-figure. Questions with and without a figure can be mixed freely in the same
-\env{parts}.
+\cs{itemx}\verb|[figure={...}]| mette un grafico, un disegno TikZ o un'immagine a
+sinistra del quesito. Figura e quesito sono centrati tra loro e restano insieme:
+si mescolano insieme e, nella versione ridotta, si omettono insieme. Dentro
+\key{figure}, \cs{linewidth} è la larghezza riservata alla figura. Nello stesso
+\env{parts} si possono alternare quesiti con e senza figura.
 
 \begin{example}
 \exercise Rispondi.
@@ -532,13 +523,13 @@ figure. Questions with and without a figure can be mixed freely in the same
 \exercisescore
 \end{example}
 
-\key{figure} works in \env{parts} with one column. When a figure belongs to
-several questions, use two \env{minipage}s, as below.
+\key{figure} funziona con \env{parts} a una colonna. Se la figura riguarda più
+quesiti si usano due \env{minipage}, come qui sotto.
 
-\subsection{A figure beside several questions}
+\subsection{Una figura accanto a più quesiti}
 
-\env{parts} works inside a \env{minipage}; the scores stay at the right edge
-of the minipage.
+\env{parts} funziona anche dentro una \env{minipage}: i punteggi restano sul suo
+bordo destro.
 
 \begin{example}
 \exercise Osserva il grafico.
@@ -558,17 +549,14 @@ of the minipage.
 \end{minipage}
 \end{example}
 
-\subsection{Reduced versions}
+\subsection{Versione ridotta}
 
-Mark with \key{noreduced} the questions to leave out of the reduced (DSA)
-version, and compile with the package option \opt{reduced} (or
-\cs{testsetup}\verb|{reduced}|). The omitted
-questions disappear, the following letters move up and their points are not
-counted. Full and reduced versions come from the same file. Omitted questions do not
-appear in the answer key nor in the answer table; a \env{parts} whose
-questions are all omitted prints nothing. The questions that remain are the
-same, with the same numbers and options, as in the full version with the same
-seed.
+Basta segnare con \key{noreduced} i quesiti da togliere e compilare con l'opzione
+\opt{reduced} (o \cs{testsetup}\verb|{reduced}|). I quesiti segnati spariscono, le
+lettere scalano e i loro punti non si contano, nemmeno nella chiave di correzione e
+nella tabella delle risposte. Versione completa e ridotta vengono dallo stesso file
+e, a parità di seme, i quesiti che restano hanno gli stessi numeri e le stesse
+opzioni.
 
 \begin{example}
 \testsetup{reduced}
@@ -583,44 +571,48 @@ seed.
 \end{example}
 
 %% ===========================================================================
-\section{Scores and grade}
+\section{Punteggi e voto}
 %% ===========================================================================
 
-\subsection{Score commands}
+\subsection{Comandi per i punteggi}
+
+Di solito bastano \key{pts} e \cs{finalscore}. Per i casi particolari:
 
 \begin{cmds}
-\cs{score}\oarg{short}\marg{n} & Add $n$ points to the current exercise and
-  print the box. Inside \env{parts} use \key{pts} instead.\\
-\cs{invscore}\marg{n} & Add points without printing anything.\\
-\cs{scorebox}\oarg{short}\marg{n} & Print a box without adding points.\\
-\cs{emptyscorebox} & An empty box.\\
-\cs{exercisescore}\oarg{keys} & Close the exercise (section~\ref{sec:exercises}).\\
-\cs{currenttotal} & Total of the closed exercises so far.\\
-\cs{ResetAllScores} & Reset everything (done by \cs{testheader}).\\
+\cs{score}\oarg{short}\marg{n} & Aggiunge $n$ punti all'esercizio e stampa il
+  riquadro. Dentro \env{parts} si usa invece \key{pts}.\\
+\cs{invscore}\marg{n} & Aggiunge punti senza stampare nulla.\\
+\cs{scorebox}\oarg{short}\marg{n} & Stampa un riquadro senza aggiungere punti.\\
+\cs{emptyscorebox} & Un riquadro vuoto.\\
+\cs{exercisescore}\oarg{chiavi} & Chiude l'esercizio
+  (sezione~\ref{sec:exercises}).\\
+\cs{currenttotal} & Totale degli esercizi chiusi finora.\\
+\cs{ResetAllScores} & Azzera tutto (lo fa già \cs{testheader}).\\
 \end{cmds}
 
-Scores are computed with exact decimal arithmetic and printed with up to two
-decimals: $1 \to 1.0$, $0.75 \to 0.75$.
+I calcoli sono esatti e i punteggi si stampano con uno o due decimali:
+$1 \to 1.0$, $0.75 \to 0.75$.
 
-\subsection{Final score: \cs{finalscore}}
+\subsection{Punteggio finale: \cs{finalscore}}
 
-\cs{finalscore}\oarg{keys} closes the last exercise, prints the summary and
-resets the scores, ready for the next copy.
+\cs{finalscore}\oarg{chiavi} chiude l'ultimo esercizio, stampa il riepilogo e azzera
+i punteggi per la copia successiva.
 
 \begin{keys}
-\key{style} & \opt{compact} & \opt{table}: table E1, E2, \ldots, EB, Tot.\ and
-  formula; \opt{compact}: formula and total on one line; \opt{formula}: formula
-  only; \opt{minimal}: total only; \opt{none}.\\
-\key{max} & sum & Maximum score shown, if different from the computed total.\\
-\key{bonus} & \opt{auto} & Bonus column in the table: \opt{auto} (only if there
-  are bonus points), \opt{true}, \opt{false}.\\
-\key{label} & \opt{Tot:} & Label of the total.\\
+\key{style} & \opt{compact} & \opt{table}: tabella E1, E2, \ldots, EB, Tot.\ e
+  formula; \opt{compact}: formula e totale su una riga; \opt{formula}: solo la
+  formula; \opt{minimal}: solo il totale; \opt{none}.\\
+\key{max} & somma & Punteggio massimo da mostrare, se diverso dal totale
+  calcolato.\\
+\key{bonus} & \opt{auto} & Colonna del bonus nella tabella: \opt{auto} (solo se ci
+  sono punti bonus), \opt{true}, \opt{false}.\\
+\key{label} & \opt{Tot:} & Etichetta del totale.\\
 \end{keys}
 
-The formula is
+La formula è
 $\text{voto} = \frac{\text{punti ottenuti}}{\text{punti massimi}}
-\cdot (\text{max} - \text{min}) + \text{min}$ with \key{grade-min} and
-\key{grade-max} of \cs{testsetup} (default $2$ and $10$).
+\cdot (\text{max} - \text{min}) + \text{min}$, con \key{grade-min} e
+\key{grade-max} di \cs{testsetup} (di norma $2$ e $10$).
 
 \begin{example}
 \exercise Primo. \begin{parts}\itemx[pts=2] a \itemx[pts=1.5] b\end{parts}
@@ -635,15 +627,14 @@ $\text{voto} = \frac{\text{punti ottenuti}}{\text{punti massimi}}
 \end{example}
 
 %% ===========================================================================
-\section{Multiple-choice questions}
+\section{Quesiti a risposta multipla}
 %% ===========================================================================
 
-\subsection{The \env{choices} environment}
+\subsection{L'ambiente \env{choices}}
 
-Inside \env{choices}, \cs{correct} starts the correct option and \cs{choice}
-a wrong one. Options are shuffled; the number of columns is chosen
-automatically: all on one row if they fit, otherwise two columns, otherwise
-one. Long options wrap with a hanging indent.
+Dentro \env{choices}, \cs{correct} introduce l'opzione corretta e \cs{choice} una
+sbagliata. Le opzioni vengono mescolate e disposte da sole: tutte su una riga se ci
+stanno, altrimenti su due colonne, altrimenti su una.
 
 \begin{example}
 \exercise Rispondi.
@@ -665,32 +656,32 @@ one. Long options wrap with a hanging indent.
 \end{parts}
 \end{example}
 
-\subsection{Options}
+\subsection{Opzioni}
 
 \begin{keys}
-\key{cols} & \opt{auto} & \opt{auto}, or a fixed number of columns.\\
-\key{shuffle} & \opt{true} & Shuffle the options (global default in
+\key{cols} & \opt{auto} & \opt{auto} o un numero fisso di colonne.\\
+\key{shuffle} & \opt{true} & Mescola le opzioni (valore generale in
   \cs{testsetup}).\\
-\key{labels} & \opt{box} & \opt{box}, \opt{letters} or \opt{boxed}.\\
-\key{motivation} & --- & Motivation space for this question, in lines.\\
-\key{indent} & \opt{0pt} & Left indent (\cs{itmindent} outside \env{parts}).\\
-\key{before} & \opt{2pt} & Space above the options.\\
-\key{rowsep} & \opt{0pt} & Extra space between rows of options.\\
-\key{after} & \opt{.25em} & Space below the options.\\
+\key{labels} & \opt{box} & \opt{box}, \opt{letters} o \opt{boxed}.\\
+\key{motivation} & --- & Righe per la motivazione di questo quesito.\\
+\key{indent} & \opt{0pt} & Rientro a sinistra (\cs{itmindent} fuori da
+  \env{parts}).\\
+\key{before} & \opt{2pt} & Spazio sopra le opzioni.\\
+\key{rowsep} & \opt{0pt} & Spazio in più tra le righe di opzioni.\\
+\key{after} & \opt{.25em} & Spazio sotto le opzioni.\\
 \end{keys}
 
-Options of a single choice:
-\cs{choice}\verb|[fixed]| keeps the option in its position (typically the last
-one, ``Nessuna delle precedenti''); \cs{correct}\verb|[if={v=2}]| makes the
-option correct only when the variant \opt{v} chosen by \cs{pick} is the second
-(section~\ref{sec:random}).
+Per la singola opzione: \cs{choice}\verb|[fixed]| la lascia al suo posto
+(tipicamente l'ultima, «Nessuna delle precedenti»);
+\cs{correct}\verb|[if={v=2}]| la rende corretta solo quando la variante \opt{v}
+scelta da \cs{pick} è la seconda (sezione~\ref{sec:random}).
 
-Options can contain anything, including TikZ pictures.
+Le opzioni possono contenere qualsiasi cosa, anche disegni TikZ.
 
-\subsection{Answer key and teacher copy}
+\subsection{Chiave di correzione e copia del docente}
 
-Every compilation writes the file \meta{document name}\texttt{.key.csv}, with
-one line per multiple-choice question:
+Ogni compilazione scrive il file \meta{nome del documento}\texttt{.key.csv}, con una
+riga per ogni quesito a risposta multipla:
 
 \begin{code}
 versione;esercizio;quesito;risposta
@@ -699,22 +690,21 @@ versione;esercizio;quesito;risposta
 2;2;b;B
 \end{code}
 
-\texttt{versione} is the copy number (one per \cs{testheader}),
-\texttt{esercizio} the exercise number (\texttt{B} for the bonus),
-\texttt{quesito} the letter of the question, \texttt{risposta} the letter of
-the correct option in the printed order. On Overleaf the file is in
-\emph{Logs and output files}.
+\texttt{versione} è il numero della copia, \texttt{esercizio} il numero
+dell'esercizio (\texttt{B} per il bonus), \texttt{quesito} la lettera del quesito,
+\texttt{risposta} la lettera dell'opzione corretta così come è stampata. Su Overleaf
+il file è tra i \emph{Logs and output files}.
 
-Two mistakes are reported as warnings in the log, with copy, exercise and
-question: a question without a correct option (which would be missing from the
-key), and two identical options. Numbers computed with \cs{useval},
-\cs{inteval} or \cs{fpeval} are compared after the calculation, so a question
-that is wrong only for certain random numbers is found too. Options that look
-the same but are written differently ($0.5$ and $\frac12$) are not recognised.
+Due errori vengono segnalati con un avviso nel log, che indica copia, esercizio e
+quesito: un quesito senza opzione corretta e due opzioni identiche. I numeri
+calcolati con \cs{useval}, \cs{inteval} o \cs{fpeval} si confrontano dopo il
+calcolo: si scopre così anche un quesito sbagliato solo per certi numeri casuali.
+Non vengono riconosciute opzioni uguali ma scritte in modo diverso ($0.5$ e
+$\frac12$).
 
-With the option \opt{answers} (or \cs{testsetup}\verb|{answers}|) the correct
-options are highlighted. Since the seed is the same, the teacher copy matches
-the student copies exactly.
+Con l'opzione \opt{answers} (o \cs{testsetup}\verb|{answers}|) le risposte corrette
+sono evidenziate. Il seme è lo stesso, quindi la copia del docente corrisponde
+esattamente a quelle degli studenti.
 
 \begin{example}
 \testsetup{answers, labels=letters}
@@ -731,28 +721,27 @@ Roma è la capitale dal 1871.
 \testsetup{answers=false, labels=box}
 \end{example}
 
-\subsection{Answer table and motivations}\label{sec:answertable}
+\subsection{Tabella delle risposte e motivazioni}\label{sec:answertable}
 
-When grading by hand, the answers, the students' motivations and the points
-should be in one place. A correct answer gets full points; the motivation is
-read only when the answer is wrong. Students mark each question on a short
-grey line \ftmline{} (the \emph{motivation mark}) with a tick ($\checkmark$) if they motivated the answer on the
-test, or with \textbf{F} if the motivation is on a separate sheet (\emph{foglio
-a parte}). The library offers two layouts, chosen with \key{mcq}.
-The mark has three looks, chosen with \cs{testsetup}\verb|{motivation-mark=...}|:
+Quando si corregge a mano è comodo avere in un solo posto risposte, motivazioni e
+punti. L'idea: la risposta corretta vale il punteggio pieno, e la motivazione si
+legge solo se la risposta è sbagliata. Su una lineetta grigia \ftmline{} (il
+\emph{segno di motivazione}) lo studente mette una spunta ($\checkmark$) se ha
+motivato sulla verifica, oppure \textbf{F} se ha motivato su un foglio a parte.
+
+La disposizione si sceglie con \key{mcq}, l'aspetto del segno con
+\cs{testsetup}\verb|{motivation-mark=...}|:
 \opt{line} \testsetup{motivation-mark=line}\ftmbox, \opt{below}
-\testsetup{motivation-mark=below}\ftmbox{} (default) and \opt{label}
+\testsetup{motivation-mark=below}\ftmbox{} (predefinito) e \opt{label}
 \testsetup{motivation-mark=label}\ftmbox\testsetup{motivation-mark=below}.
 
-\paragraph{The answer table (\opt{mcq=band}).} \cs{answergrid} prints a
-compact band of three rows: question labels, a cell for the answer letter
-with the motivation mark in its corner, and the score box, with the total at
-the end. Students tick the option next to the question and copy its letter
-into the table; you grade along one line and leave it only for wrong answers
-marked as motivated. With \opt{mcq=band} the multiple-choice questions lose
-their score box next to the question: their points are in the table only
-(open questions keep theirs). The table lists every multiple-choice question
-of the copy, in printed order, so it follows shuffling and reduced versions.
+\paragraph{Tabella (\opt{mcq=band}).} \cs{answergrid} stampa una fascia di tre
+righe: le lettere dei quesiti, una casella per la risposta con il segno di
+motivazione nell'angolo, e i punti, con il totale in fondo. Lo studente riporta
+qui le lettere scelte; chi corregge scorre una sola riga. I quesiti a risposta
+multipla non hanno più il punteggio accanto al testo, le domande aperte sì. La
+tabella segue l'ordine di stampa, quindi funziona anche con quesiti mescolati e
+versioni ridotte.
 
 \begin{example}
 \testsetup{mcq=band}
@@ -768,10 +757,10 @@ of the copy, in printed order, so it follows shuffling and reduced versions.
 \testsetup{mcq=none}
 \end{example}
 
-The frame of the table is chosen with \cs{testsetup}\verb|{grid-frame=...}| or
-\cs{answergrid}\verb|[frame=...]|: \opt{rules} (default, above) draws only the
-horizontal rules around the answers; \opt{cells} frames each answer cell;
-\opt{lines} draws no rules and gives each answer a writing line.
+La cornice si sceglie con \cs{testsetup}\verb|{grid-frame=...}| o
+\cs{answergrid}\verb|[frame=...]|: \opt{rules} (predefinita, sopra) disegna solo le
+linee orizzontali; \opt{cells} incornicia ogni casella; \opt{lines} mette solo una
+riga su cui scrivere.
 
 \begin{example}
 \testsetup{mcq=band}
@@ -787,35 +776,31 @@ horizontal rules around the answers; \opt{cells} frames each answer cell;
 \testsetup{mcq=none}
 \end{example}
 
-Options of \cs{answergrid}:
+Opzioni di \cs{answergrid}:
 
 \begin{keys}
-\key{style} & \opt{band} & \opt{band} (the table above) or \opt{boxes}
-  (one row per question: letter followed by A$\square$ B$\square$ \ldots).\\
-\key{exercise} & \opt{all} / current & Questions of one exercise only
-  (default: whole copy for \opt{band}, current exercise for \opt{boxes}).\\
-\key{cell} & \opt{1.45cm} & Column width (\opt{band}); about ten questions
-  fit on one line, more continue on a second one.\\
-\key{frame} & \key{grid-frame} & \opt{cells}, \opt{rules} or \opt{lines}
+\key{style} & \opt{band} & \opt{band} (la tabella qui sopra) o \opt{boxes} (una riga
+  per quesito, con A$\square$ B$\square$ \ldots).\\
+\key{exercise} & \opt{all} / attuale & Solo i quesiti di un esercizio (di norma
+  tutta la copia per \opt{band}, l'esercizio attuale per \opt{boxes}).\\
+\key{cell} & \opt{1.45cm} & Larghezza delle colonne (\opt{band}); in una riga stanno
+  circa dieci quesiti, poi si va a capo.\\
+\key{frame} & \key{grid-frame} & \opt{cells}, \opt{rules} o \opt{lines}
   (\opt{band}).\\
-\key{legend} & \opt{true} & Print the one-line legend of the motivation mark.\\
-\key{cols} & \opt{4} & Questions per row (\opt{boxes}).\\
-\key{title} & \opt{Risposte:} & Title of the grid (\opt{boxes}).\\
-\key{before}, \key{after} & \opt{.6em} & Space above and below.\\
+\key{legend} & \opt{true} & Stampa la legenda del segno di motivazione.\\
+\key{cols} & \opt{4} & Quesiti per riga (\opt{boxes}).\\
+\key{title} & \opt{Risposte:} & Titolo della griglia (\opt{boxes}).\\
+\key{before}, \key{after} & \opt{.6em} & Spazio sopra e sotto.\\
 \end{keys}
 
-The questions are collected while the document is compiled and saved in the
-\texttt{.aux} file: if the table comes \emph{before} the questions (e.g.\ on
-the first page), a second compilation is needed, which Overleaf runs by
-itself. The same holds for the first compilation with \opt{mcq=band} or
-\opt{mcq=margin}.
+Se la tabella viene \emph{prima} dei quesiti, per esempio in prima pagina, serve una
+seconda compilazione, che Overleaf esegue da solo. Lo stesso vale la prima volta che
+si usa \opt{mcq=band} o \opt{mcq=margin}.
 
-\paragraph{The margin layout (\opt{mcq=margin}).} No table: the motivation
-mark appears in the right margin, just left of the score box of each
-multiple-choice question, and the legend is printed once, after the first
-multiple-choice question of the copy. With
-\cs{testsetup}\verb|{margin-mark=below}| the mark goes centred below the score
-box instead, in the space that is usually empty there.
+\paragraph{A margine (\opt{mcq=margin}).} Nessuna tabella: il segno di motivazione
+sta nel margine destro, a sinistra dei punti di ogni quesito a risposta multipla. La
+legenda si stampa una volta sola, dopo il primo. Con
+\cs{testsetup}\verb|{margin-mark=below}| il segno va sotto i punti.
 
 \begin{example}
 \testsetup{mcq=margin}
@@ -832,11 +817,11 @@ box instead, in the space that is usually empty there.
 \testsetup{mcq=none, margin-mark=side}
 \end{example}
 
-\paragraph{Motivation space.} Off by default. \key{motivation=}\meta{lines}
-adds space after the options, as empty space or light grey squares
-(\key{motivation-style=grid}). It can be set for the whole test
-(\cs{testsetup}), for one exercise (\cs{exercise}\verb|[motivation=2]|), for
-one question (\cs{itemx}\verb|[motivation=3]|) or in \env{choices}.
+\paragraph{Spazio per la motivazione.} Di norma non c'è. \key{motivation=}\meta{righe}
+lo aggiunge dopo le opzioni, bianco o a quadretti (\key{motivation-style=grid}). Si
+può impostare per tutta la verifica (\cs{testsetup}), per un esercizio
+(\cs{exercise}\verb|[motivation=2]|), per un quesito
+(\cs{itemx}\verb|[motivation=3]|) o in \env{choices}.
 
 \begin{example}
 \testsetup{motivation-style=grid}
@@ -848,22 +833,20 @@ one question (\cs{itemx}\verb|[motivation=3]|) or in \env{choices}.
 \testsetup{motivation-style=blank}
 \end{example}
 
-\paragraph{Correction strips.} In the teacher copy (\opt{answers}) the table
-shows the correct letters, and a last page collects one \emph{correction strip}
-per copy: the correct letters with the same column widths as the student
-table, labelled with the copy number. Cut out the strip of a copy and lay it
-just under the student's answer row: each letter lines up with its answer.
+\paragraph{Strisce di correzione.} Nella copia del docente (\opt{answers}) la tabella
+mostra le lettere corrette e un'ultima pagina raccoglie una \emph{striscia di
+correzione} per ogni copia, larga come la tabella degli studenti. Si ritaglia, si
+appoggia sotto la riga delle risposte e ogni lettera si trova accanto a quella
+giusta.
 
-\subsection{Solutions}
+\subsection{Soluzioni}
 
-The \env{solution}\oarg{title} environment is printed only in the teacher copy
-(\opt{answers}); otherwise it is ignored. The default title is
-\emph{Soluzione}.
+L'ambiente \env{solution}\oarg{titolo} si stampa solo nella copia del docente
+(\opt{answers}). Il titolo predefinito è \emph{Soluzione}.
 
-It can follow an exercise or go inside a question, after its text or its
-\env{choices}. The second way is safer: the solution always stays with its
-question, also when questions are shuffled or left out of the reduced version,
-and there are no letters to write by hand.
+Si può mettere dopo un esercizio o dentro un quesito, dopo il testo o dopo
+\env{choices}. Dentro il quesito è più sicuro: la soluzione lo segue anche quando i
+quesiti sono mescolati o omessi, senza lettere da scrivere a mano.
 
 \begin{example}
 \testsetup{answers, labels=letters}
@@ -877,44 +860,43 @@ and there are no letters to write by hand.
 \testsetup{answers=false, labels=box}
 \end{example}
 
-With several copies, \cs{testsetup}\verb|{solutions=first}| prints the solutions
-only in the first one; the correct options are highlighted in all of them. If
-solutions mention numbers that change from copy to copy, keep the default
-\opt{all}.
+Con più copie, \cs{testsetup}\verb|{solutions=first}| stampa le soluzioni solo nella
+prima; le risposte corrette sono evidenziate in tutte. Se le soluzioni contengono
+numeri che cambiano da copia a copia conviene lasciare \opt{all}.
 
 %% ===========================================================================
-\section{Randomisation}\label{sec:random}
+\section{Scelte casuali e copie}\label{sec:random}
 %% ===========================================================================
 
-\subsection{The seed}
+\subsection{Il seme}
 
-All random choices (shuffled options, questions and exercises, \cs{pick},
-\cs{randint}) come from one
-generator. Its seed is fixed, so every compilation gives the same copies and
-the teacher copy and the answer key always match.
+Tutto ciò che è casuale (ordine di opzioni, quesiti ed esercizi, varianti, numeri)
+dipende da un numero di partenza, il \emph{seme}. Con lo stesso seme si ottiene
+sempre la stessa verifica: per questo copia del docente e chiave di correzione
+corrispondono sempre.
 
 \begin{cmds}
-\verb|\usepackage[seed=42]{fancytests}| & Seed of the whole document
-  (default \opt{1}).\\
-\cs{testsetup}\verb|{seed=42}| & Same; inside the document, it restarts the
-  generator from that point.\\
-\cs{setseed}\verb|{42}| & Restart the generator from 42 here (e.g.\ before each
-  class).\\
-\verb|seed=0| & A different seed at every compilation.\\
+\verb|\usepackage[seed=42]{fancytests}| & Seme di tutto il documento (di norma
+  \opt{1}).\\
+\cs{testsetup}\verb|{seed=42}| & Lo stesso; dentro il documento riparte da quel
+  punto.\\
+\cs{setseed}\verb|{42}| & Riparte da 42 in questo punto (per esempio prima di ogni
+  classe).\\
+\verb|seed=0| & Un seme diverso a ogni compilazione.\\
 \end{cmds}
 
-\note{Do not use \opt{seed=0} for a real test: the answer key and the teacher
-copy would only match the student copies of the same compilation. To get new
-variants, change the number.}
+\note{Per una verifica vera meglio evitare \opt{seed=0}: chiave e copia del docente
+corrisponderebbero solo alle copie della stessa compilazione. Per avere varianti
+nuove basta cambiare numero.}
 
-\subsection{Variants and numbers}
+\subsection{Varianti e numeri}
 
 \begin{cmds}
-\cs{pick}\oarg{name}\verb|{a \or b \or c}| & One of the variants at random. With
-  a name, the choice is remembered for \cs{correct}\verb|[if={name=2}]|.\\
-\cs{randint}\oarg{name}\marg{min}\marg{max} & A random integer between min
-  and max, remembered with the name.\\
-\cs{useval}\marg{name} & Print again the number drawn with that name.\\
+\cs{pick}\oarg{nome}\verb|{a \or b \or c}| & Una delle varianti, a caso. Con un nome,
+  la scelta si può usare in \cs{correct}\verb|[if={nome=2}]|.\\
+\cs{randint}\oarg{nome}\marg{min}\marg{max} & Un intero casuale tra min e max,
+  ricordato con quel nome.\\
+\cs{useval}\marg{nome} & Stampa di nuovo il numero estratto con quel nome.\\
 \end{cmds}
 
 \begin{example}
@@ -932,11 +914,11 @@ Calcola $\randint[a]{2}{9} \cdot \randint[b]{2}{9}$.
 Il risultato è $\useval{a} \cdot \useval{b} = \inteval{\useval{a}*\useval{b}}$.
 \end{example}
 
-\subsection{Shuffling blocks}
+\subsection{Mescolare figure o altri blocchi}
 
-The \env{shuffle}\oarg{name} environment shuffles a list of blocks, which are
-then printed with \cs{shuffled}\marg{name}\marg{position}. Useful for graphs or
-pictures to be placed in a random order.
+L'ambiente \env{shuffle}\oarg{nome} mescola un elenco di blocchi, utile per grafici o
+figure in ordine casuale. Ogni blocco si stampa poi con
+\cs{shuffled}\marg{nome}\marg{posizione}.
 
 \begin{example}
 \begin{shuffle}[g]
@@ -947,17 +929,16 @@ pictures to be placed in a random order.
 (a) \shuffled{g}{1} \qquad (b) \shuffled{g}{2} \qquad (c) \shuffled{g}{3}
 \end{example}
 
-\subsection{Shuffling questions and exercises}\label{sec:shuffle}
+\subsection{Mescolare quesiti ed esercizi}\label{sec:shuffle}
 
-\env{parts}\verb|[shuffle]| shuffles its questions (\cs{testsetup}%
-\verb|{shuffleparts}| does it for every \env{parts}). The environment
-\env{exercises} shuffles the exercises it contains. Letters and exercise
-numbers are assigned after shuffling; scores and the answer key follow.
+\env{parts}\verb|[shuffle]| mescola i suoi quesiti; \cs{testsetup}%
+\verb|{shuffleparts}| lo fa per tutti. L'ambiente \env{exercises} mescola gli
+esercizi che contiene. Lettere e numeri si assegnano dopo aver mescolato; punteggi e
+chiave di correzione si adeguano.
 
 \begin{itemize}[nosep]
-\item \key{fixed} keeps a question or exercise in its position (counted among
-  the blocks: see below);
-\item \key{follow} ties it to the previous one, so they move together.
+\item \key{fixed} lascia un quesito o un esercizio al suo posto;
+\item \key{follow} lo lega al precedente, così si spostano insieme.
 \end{itemize}
 
 \begin{example}
@@ -973,30 +954,30 @@ numbers are assigned after shuffling; scores and the answer key follow.
 
 \begin{code}
 \begin{exercises}
-  \exercise ...            % each exercise runs until the next \exercise
-  \exercise[fixed] ...     % stays in its place
-  \exercise[follow] ...    % moves together with the previous one
+  \exercise ...            % ogni esercizio finisce al successivo \exercise
+  \exercise[fixed] ...     % resta al suo posto
+  \exercise[follow] ...    % si sposta con il precedente
 \end{exercises}
 \end{code}
 
-Limitations:
+Da sapere:
 \begin{itemize}[nosep]
-\item a question tied with \key{follow} forms a block with the previous one;
-  \key{fixed} keeps the position among blocks, so letters after a block of two
-  move down by one;
-\item shuffled questions must not refer to each other by letter;
-\item inside \env{exercises}, \cs{exercise} must not be inside a
-  \env{minipage}; keep the bonus exercise outside the environment;
-\item \cs{verb} cannot be used inside \env{parts}.
+\item un quesito con \key{follow} forma un blocco con il precedente, e \key{fixed}
+  conta la posizione tra i blocchi: dopo un blocco di due quesiti le lettere
+  scalano di una;
+\item i quesiti mescolati non devono citarsi a vicenda con la lettera;
+\item in \env{exercises}, \cs{exercise} non può stare in una \env{minipage}, e
+  l'esercizio bonus va lasciato fuori;
+\item \cs{verb} non si può usare dentro \env{parts}.
 \end{itemize}
 
-\subsection{Several copies}\label{sec:copies}
+\subsection{Più copie}\label{sec:copies}
 
-\cs{copies}\oarg{keys}\marg{n}\marg{code} prints $n$ copies of a test, normally
-stored in a macro. Each copy has its own seed: with \opt{seed=101} the copies
-use 101, 102, 103, \ldots{} A copy therefore does not depend on the others:
-adding copies, or changing the number of copies, does not alter the ones
-already printed. Every copy ends its page: no \cs{newpage} is needed.
+\cs{copies}\oarg{chiavi}\marg{n}\marg{codice} stampa $n$ copie di una verifica, che di
+solito si salva in un comando. Ogni copia ha il suo seme: con \opt{seed=101} le copie
+usano 101, 102, 103, \ldots{} Una copia non dipende quindi dalle altre: se ne possono
+aggiungere senza cambiare quelle già stampate. Alla fine di ogni copia la pagina si
+chiude da sola.
 
 \begin{code}
 \newcommand{\verifica}{%
@@ -1005,26 +986,26 @@ already printed. Every copy ends its page: no \cs{newpage} is needed.
   \vfill
   \finalscore}
 
-\copies[seed=101]{7}{\verifica}          % seven copies
-\copies[seed=101, only=3]{7}{\verifica}  % reprint copy 3 alone
+\copies[seed=101]{7}{\verifica}          % sette copie
+\copies[seed=101, only=3]{7}{\verifica}  % ristampa solo la copia 3
 \end{code}
 
 \begin{keys}
-\key{seed} & document seed & Seed of the first copy. \opt{0} = different copies at
-  every compilation.\\
-\key{only} & all & Print only these copies, e.g.\ \opt{only=3} or
-  \verb|only={2,5}|. They keep their number and content.\\
-any other key & --- & All the keys of \cs{testsetup}, valid for these copies only,
-  e.g.\ \opt{reduced} or \opt{dsa=rid}.\\
+\key{seed} & del documento & Seme della prima copia. \opt{0} = copie diverse a ogni
+  compilazione.\\
+\key{only} & tutte & Stampa solo queste copie, per esempio \opt{only=3} o
+  \verb|only={2,5}|. Numero e contenuto non cambiano.\\
+altre chiavi & --- & Tutte quelle di \cs{testsetup}, solo per queste copie: per
+  esempio \opt{reduced} o \opt{dsa=rid}.\\
 \end{keys}
 
-\key{showversion} prints the copy number, which is also the \texttt{versione}
-column of the answer key. A second \cs{copies} in the same document continues the
-numbering, so that every copy has its own line in the key.
+\key{showversion} stampa il numero della copia, lo stesso della colonna
+\texttt{versione} della chiave. Un secondo \cs{copies} nello stesso documento continua
+la numerazione.
 
-\paragraph{Teacher and reduced versions.} The simplest way is a second document of
-two or three lines, which adds an option and reads the test. The seeds are the
-same, so the copies match. If the test is \texttt{verifica.tex}:
+\paragraph{Copia del docente e versione ridotta.} Il modo più semplice è un secondo
+file di due o tre righe, che legge la verifica e aggiunge un'opzione. Il seme è lo
+stesso, quindi le copie corrispondono. Se la verifica è \texttt{verifica.tex}:
 
 \begin{code}
 % verifica-docente.tex
@@ -1037,25 +1018,24 @@ same, so the copies match. If the test is \texttt{verifica.tex}:
 \input{verifica}
 \end{code}
 
-\note{\cs{Repeat}\marg{n}\marg{code} and \cs{setseed} before each copy still work and
-give the same copies as before. For new tests prefer \cs{copies}: consecutive seeds
-given to \cs{setseed} produce similar random sequences, so some questions come out
-with the same numbers and the same order of options in almost all neighbouring
-copies. \cs{copies} mixes the seed first, which removes the problem; for this reason
-copy 2 of \opt{seed=101} differs from \texttt{\textbackslash setseed\{102\}}.}
+\note{\cs{Repeat}\marg{n}\marg{codice} con \cs{setseed} prima di ogni copia funziona
+ancora e dà le stesse copie di prima. Per le verifiche nuove è meglio \cs{copies}:
+semi consecutivi dati a \cs{setseed} producono sequenze simili, e quasi tutte le copie
+vicine finiscono per avere alcuni quesiti con gli stessi numeri e lo stesso ordine
+delle opzioni. \cs{copies} rimescola prima il seme; per questo la copia 2 di
+\opt{seed=101} è diversa da \texttt{\textbackslash setseed\{102\}}.}
 
 %% ===========================================================================
-\section{Graphs}
+\section{Grafici}
 %% ===========================================================================
 
-The \env{ftplot}\oarg{axis options} environment draws a function graph with
-the standard style \opt{ft}: centred axes, major and minor grid, thick black
-curves. Successive curves change style (solid, dashed, grey, dotted) so they
-can be told apart in black-and-white photocopies.
+L'ambiente \env{ftplot}\oarg{opzioni degli assi} disegna il grafico di una funzione con
+assi centrati, griglia e curve nere spesse. Le curve successive cambiano tratto
+(continuo, tratteggiato, grigio, punteggiato), così si distinguono anche in fotocopia.
 
-\cs{fplot}\oarg{options}\marg{expression}\oarg{legend} adds a curve; the
-options are those of \cs{addplot} (\opt{domain}, \opt{samples}, \opt{dashed},
-\ldots). Any \textsf{pgfplots} option can be passed to \env{ftplot}.
+\cs{fplot}\oarg{opzioni}\marg{espressione}\oarg{legenda} aggiunge una curva; le opzioni
+sono quelle di \cs{addplot} (\opt{domain}, \opt{samples}, \opt{dashed}, \ldots).
+\env{ftplot} accetta qualsiasi opzione di \textsf{pgfplots}.
 
 \begin{example}
 \begin{center}
@@ -1068,34 +1048,33 @@ options are those of \cs{addplot} (\opt{domain}, \opt{samples}, \opt{dashed},
 \end{center}
 \end{example}
 
-The style can also be used in an ordinary \env{axis}:
-\verb|\begin{axis}[ft, xmode=log]|. The default number of samples is $80$;
-increase it with \opt{samples=150} for curves with sharp bends.
+Lo stile si può usare anche in un normale \env{axis}:
+\verb|\begin{axis}[ft, xmode=log]|. I punti calcolati per ogni curva sono $80$: per
+curve con pieghe strette si aumentano con \opt{samples=150}.
 
 %% ===========================================================================
-\section{Physics diagrams}
+\section{Disegni di fisica}
 %% ===========================================================================
 
-TikZ styles for physics diagrams:
+Stili TikZ già pronti:
 
 \begin{keys}
-\key{force} & --- & Thick arrow in the subject colour.\\
-\key{velocity} & --- & Thick black arrow with an open head.\\
-\key{vector} & --- & Generic black arrow.\\
-\key{axis arrow} & --- & Thin arrow for axes.\\
-\key{dimension} & --- & Two-headed arrow for lengths.\\
-\key{body} & --- & Outlined white body (for nodes and shapes).\\
-\key{surface} & --- & Line with hatching along its right-hand side: below it when
-  drawn from left to right. It extends a little (1.3\,mm) beyond both ends.
-  For floors, slopes, curved tracks; draw in the
-  opposite direction for ceilings.\\
-\key{ground} & --- & Hatched fill for areas, e.g.\ walls.\\
-\key{dither} & \opt{.75mm} & Dotted fill for liquids and other fillings. The value is
-  the distance between dots: smaller is darker. It photocopies better than a
-  solid grey.\\
-\key{spring} & --- & Spring (coil).\\
-\key{continue}, \key{startcontinue}, \key{endcontinue} & \opt{.75em} &
-  Dotted continuation at both ends, at the start, at the end of a curve.\\
+\key{force} & --- & Freccia spessa nel colore della materia.\\
+\key{velocity} & --- & Freccia nera spessa con la punta vuota.\\
+\key{vector} & --- & Freccia nera generica.\\
+\key{axis arrow} & --- & Freccia sottile per gli assi.\\
+\key{dimension} & --- & Freccia doppia per le lunghezze.\\
+\key{body} & --- & Corpo bianco con il contorno (per nodi e forme).\\
+\key{surface} & --- & Linea con tratteggio alla sua destra: sotto, se disegnata da
+  sinistra verso destra. Prosegue un poco (1,3\,mm) oltre gli estremi. Per pavimenti,
+  piani inclinati e guide curve; per i soffitti si disegna nel verso opposto.\\
+\key{ground} & --- & Riempimento tratteggiato, per esempio per i muri.\\
+\key{dither} & \opt{.75mm} & Riempimento a puntini, per liquidi e altro. Il valore è la
+  distanza tra i punti: più è piccola, più è scuro. Si fotocopia meglio di un grigio
+  uniforme.\\
+\key{spring} & --- & Molla.\\
+\key{continue}, \key{startcontinue}, \key{endcontinue} & \opt{.75em} & Puntini di
+  continuazione ai due estremi, all'inizio o alla fine di una curva.\\
 \end{keys}
 
 \begin{example}
@@ -1116,11 +1095,11 @@ TikZ styles for physics diagrams:
 \end{example}
 
 %% ===========================================================================
-\section{Mathematics, units, text}
+\section{Matematica, unità di misura, testo}
 %% ===========================================================================
 
 \begin{cmds}
-\cs{spN}, \cs{spZ}, \cs{spQ}, \cs{spR}\oarg{exp}, \cs{spC}\oarg{exp} &
+\cs{spN}, \cs{spZ}, \cs{spQ}, \cs{spR}\oarg{esp}, \cs{spC}\oarg{esp} &
   $\spN, \spZ, \spQ, \spR, \spR[2], \spC$\\
 \cs{Dom}, \cs{Ima}, \cs{Sign} & $\Dom f$, $\Ima f$, $\Sign x$\\
 \cs{sen}, \cs{tg}, \cs{arcsen}, \cs{arctg} & $\sen x$, $\tg x$, $\arcsen x$,
@@ -1129,36 +1108,37 @@ TikZ styles for physics diagrams:
 \cs{eqdef}, \cs{eqq} & $\eqdef$, $\eqq$\\
 \cs{lesq}, \cs{gesq} & $\lesq$, $\gesq$\\
 \cs{vb}\marg{F}, \cs{vect}\marg{AB} & $\vb{F}$, $\vect{AB}$\\
-\cs{compacteq}, \cs{quitecompacteq}, \cs{notsocompacteq} & Reduce the space
-  around the next displayed equations (3, 6, 9\,pt).\\
-\cs{unm}\marg{u}, \cs{sunm}\oarg{exp}\marg{u}\marg{v} & Light units:
-  $3\unm{kg}$, $9.8\sunm[2]{m}{s}$. For full units use \textsf{siunitx}:
-  \cs{qty}\verb|{340}{m/s}| gives \qty{340}{m/s}.\\
+\cs{compacteq}, \cs{quitecompacteq}, \cs{notsocompacteq} & Riducono lo spazio attorno
+  alle formule centrate che seguono (3, 6, 9\,pt).\\
+\cs{unm}\marg{u}, \cs{sunm}\oarg{esp}\marg{u}\marg{v} & Unità semplici:
+  $3\unm{kg}$, $9.8\sunm[2]{m}{s}$. Per tutto il resto c'è \textsf{siunitx}:
+  \cs{qty}\verb|{340}{m/s}| dà \qty{340}{m/s}.\\
 \midrule
-\cs{tbf}, \cs{tit}, \cs{tbfit}, \cs{trm} & Bold, italic, bold italic, roman.\\
-\cs{red}, \cs{blue}, \cs{bred}, \cs{bblue} & Old names, kept for existing tests:
-  \red{subject colour}, \bred{subject colour, bold}.\\
-\cs{hlc}\oarg{colour}\marg{text}, \cs{highlight}\marg{text} & \hlc{grey
-  background}, \highlight{subject colour}.\\
-\cs{dotline}\marg{length} & A dotted line to fill in: \dotline{6em}\\
+\cs{tbf}, \cs{tit}, \cs{tbfit}, \cs{trm} & Grassetto, corsivo, grassetto corsivo,
+  tondo.\\
+\cs{red}, \cs{blue}, \cs{bred}, \cs{bblue} & Vecchi nomi, mantenuti per le verifiche
+  esistenti: \red{colore della materia}, \bred{lo stesso in grassetto}.\\
+\cs{hlc}\oarg{colore}\marg{testo}, \cs{highlight}\marg{testo} & \hlc{sfondo grigio},
+  \highlight{colore della materia}.\\
+\cs{dotline}\marg{lunghezza} & Una riga di puntini da completare: \dotline{6em}\\
 \end{cmds}
 
-Colours: a test uses a single colour besides black and grey,
-\textcolor{MathsBlue}{\texttt{MathsBlue}} in maths and
-\textcolor{PhysicsGreen}{\texttt{PhysicsGreen}} in physics. In your own drawings
-write \texttt{SubjectColor}, which is the colour of the current subject.
+Colori: oltre a nero e grigi, una verifica usa un solo colore,
+\textcolor{MathsBlue}{\texttt{MathsBlue}} in matematica e
+\textcolor{PhysicsGreen}{\texttt{PhysicsGreen}} in fisica. Nei propri disegni si scrive
+\texttt{SubjectColor}, che è sempre il colore della materia.
 
 %% ===========================================================================
-\section{A complete test}
+\section{Una verifica completa}
 %% ===========================================================================
 
-A short but complete template. For full-length tests see the files
-\texttt{01-verifica-matematica} and \texttt{02-verifica-fisica} in the
-\texttt{examples} folder.
+Un modello breve ma completo, da copiare. Per verifiche di lunghezza reale ci sono
+\texttt{01-verifica-matematica} e \texttt{02-verifica-fisica} nella cartella
+\texttt{examples}.
 
 \begin{code}
 \documentclass[10pt]{article}
-\usepackage{fancytests}          % answers: teacher copy; reduced: DSA version
+\usepackage{fancytests}          % answers: copia del docente, reduced: versione DSA
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \renewcommand*\familydefault{\sfdefault}

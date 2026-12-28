@@ -1,32 +1,31 @@
-# fancytests: guide for AI assistants
+# fancytests: guida per gli assistenti AI
 
-This file is written for AI assistants (Claude, ChatGPT, Gemini, …) that help a
-teacher write a maths or physics test with the LaTeX package `fancytests`
-2.0.0. It covers what is normally needed; the full manual is
-`docs/fancytests-doc.tex` (or `.pdf`).
+Questa guida è per gli assistenti AI (Claude, ChatGPT, Gemini…) che aiutano un docente
+a scrivere una verifica di matematica o fisica con il pacchetto LaTeX `fancytests`
+2.0.0. Contiene quello che serve di solito; il manuale completo è
+`docs/fancytests-doc.tex` (o `.pdf`).
 
-This is a starting point, not a fence. All of LaTeX, TikZ, pgfplots and other
-packages can be used together with `fancytests`, and what the teacher asks always
-comes first, before any default or suggestion below. Just do not guess names: if
-a `fancytests` command or key is not here, look it up in the manual or in
+È un punto di partenza, non un recinto. Insieme a `fancytests` si può usare tutto
+LaTeX, TikZ, pgfplots e gli altri pacchetti, e ciò che chiede il docente viene sempre
+prima delle impostazioni suggerite qui. Solo, non tirare a indovinare i nomi: se un
+comando o una chiave di `fancytests` non è qui, cercalo nel manuale o in
 `fancytests.sty`.
 
-## How to work
+## Come lavorare
 
-1. If class, topic, duration or points are missing, choose something sensible, say
-   what you chose and go on; ask only what you cannot guess.
-2. Write the test in Italian, unless told otherwise, starting from the template.
-3. Solve every question yourself and put the result in a `solution` inside its
-   `\itemx`. Check that exactly one option of each multiple-choice question is
-   correct, for every value that a random number can take.
-4. If something is uncertain (a solution, the difficulty, the time needed), tell the
-   teacher.
+1. Se mancano classe, argomento, durata o punti, scegli qualcosa di sensato, dillo e
+   vai avanti; chiedi solo ciò che non puoi immaginare.
+2. Scrivi la verifica in italiano, salvo richiesta diversa, partendo dal modello.
+3. Risolvi ogni quesito e metti il risultato in un `solution` dentro il suo `\itemx`.
+   Controlla che ogni quesito a risposta multipla abbia una sola opzione corretta, per
+   tutti i valori che un numero casuale può assumere.
+4. Se qualcosa è incerto (una soluzione, la difficoltà, il tempo), dillo al docente.
 
-## Template
+## Modello
 
 ```latex
 \documentclass[10pt]{article}
-\usepackage{fancytests}   % options: answers (teacher copy), reduced (DSA version)
+\usepackage{fancytests}   % opzioni: answers (copia del docente), reduced (versione DSA)
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \renewcommand*\familydefault{\sfdefault}
@@ -63,45 +62,44 @@ a `fancytests` command or key is not here, look it up in the manual or in
   \finalscore}
 
 \begin{document}
-\copies[seed=101]{2}{\verifica}   % 2 copies with different order and numbers
+\copies[seed=101]{2}{\verifica}   % 2 copie con ordine e numeri diversi
 \end{document}
 ```
 
-Already loaded: babel (Italian), geometry, amsmath, amssymb,
-mathtools, tabularx, booktabs, enumitem, xcolor, bm, cancel, tikz, pgfplots,
-siunitx.
+Già caricati: babel (italiano), geometry, amsmath, amssymb, mathtools, tabularx,
+booktabs, enumitem, xcolor, bm, cancel, tikz, pgfplots, siunitx.
 
-## Structure
+## Struttura
 
-| Command | Use |
+| Comando | Uso |
 |---|---|
-| `\testsetup{keys}` | Settings for the document, in the preamble |
-| `\testheader[keys]` | Header; starts a test. Same keys as `\testsetup`, for this test only |
-| `\exercise[diff=1..3, title=..., motivation=n] text` | New numbered exercise |
-| `\begin{parts}[cols=n, shuffle, ragged, stretch=x]` | List of questions a, b, c… |
-| `\itemx[keys] text` | A question, only inside `parts` |
-| `\begin{choices}[cols=n, shuffle=false]` | Multiple choice, inside an `\itemx` |
-| `\correct text`, `\choice text`, `\choice[fixed] text` | Correct option, wrong option, option that keeps its place |
-| `\begin{solution} … \end{solution}` | Printed only in the teacher copy |
-| `\exercisescore[n]` | Imposes the points of an exercise without `parts` |
-| `\bonusexercise text`, then `\bonusexercisescore[n]` and `\bonusexercisenote` | Bonus exercise |
-| `\finalscore[style=table]` | Total and grade formula. Styles: `compact` (default), `table`, `formula`, `minimal` |
-| `\copies[seed=101]{n}{\verifica}` | n copies; `only=2` prints copy 2 alone |
+| `\testsetup{chiavi}` | Impostazioni del documento, nel preambolo |
+| `\testheader[chiavi]` | Intestazione; comincia una verifica. Stesse chiavi di `\testsetup`, solo per questa verifica |
+| `\exercise[diff=1..3, title=..., motivation=n] testo` | Nuovo esercizio numerato |
+| `\begin{parts}[cols=n, shuffle, ragged, stretch=x]` | Elenco di quesiti a, b, c… |
+| `\itemx[chiavi] testo` | Un quesito, dentro `parts` |
+| `\begin{choices}[cols=n, shuffle=false]` | Risposta multipla, dentro un `\itemx` |
+| `\correct testo`, `\choice testo`, `\choice[fixed] testo` | Opzione corretta, sbagliata, che resta al suo posto |
+| `\begin{solution} … \end{solution}` | Stampata solo nella copia del docente |
+| `\exercisescore[n]` | Impone i punti di un esercizio senza `parts` |
+| `\bonusexercise testo`, poi `\bonusexercisescore[n]` e `\bonusexercisenote` | Esercizio bonus |
+| `\finalscore[style=table]` | Totale e formula del voto. Stili: `compact` (predefinito), `table`, `formula`, `minimal` |
+| `\copies[seed=101]{n}{\verifica}` | n copie; `only=2` stampa solo la copia 2 |
 
-Exercises are numbered and closed, and points are added up, automatically: there
-is no need to write exercise numbers, question letters or totals by hand.
+Gli esercizi si numerano e si chiudono da soli, e i punti si sommano da soli: non serve
+scrivere a mano numeri, lettere o totali.
 
-**Keys of `\itemx`:** `pts=1.5` (decimal point, never a comma), `diff=1..3`,
-`noreduced` (left out of the reduced version), `figure={...}`,
-`figwidth=.35\linewidth`, `motivation=n` (n lines of space for the answer).
+**Chiavi di `\itemx`:** `pts=1.5` (con il punto, non la virgola), `diff=1..3`,
+`noreduced` (omesso nella versione ridotta), `figure={...}`, `figwidth=.35\linewidth`,
+`motivation=n` (n righe di spazio per la risposta).
 
-**Main keys of `\testsetup`:** `class`, `subject=math|physics`, `date`, `title`,
-`style=full|compact`, `dsa=none|dsa|rid`, `labels=box|letters|boxed`,
-`grade-min`, `grade-max`, `decimal={,}`, `showversion`, `footer`, `shuffle`,
-`shuffleparts`, `diff-marks=always|teacher`, `solutions=all|first`,
-`mcq=none|band|margin`. With `mcq=band` put `\answergrid` before `\finalscore`.
+**Chiavi principali di `\testsetup`:** `class`, `subject=math|physics`, `date`, `title`,
+`style=full|compact`, `dsa=none|dsa|rid`, `labels=box|letters|boxed`, `grade-min`,
+`grade-max`, `decimal={,}`, `showversion`, `footer`, `shuffle`, `shuffleparts`,
+`diff-marks=always|teacher`, `solutions=all|first`, `mcq=none|band|margin`. Con
+`mcq=band` metti `\answergrid` prima di `\finalscore`.
 
-## Random numbers and variants
+## Numeri casuali e varianti
 
 ```latex
 \exercise Rispondi.
@@ -122,12 +120,12 @@ is no need to write exercise numbers, question letters or totals by hand.
 \end{parts}
 ```
 
-`\randint[name]{min}{max}` draws and prints an integer, `\useval{name}` prints it
-again, `\pick[name]{one \or two}` prints one variant. Calculate with `\inteval`
-(integers) and `\fpeval`. Try every value: here `a` cannot be 4, because
-$2^4 = 4^2$ would give two equal options.
+`\randint[nome]{min}{max}` estrae e stampa un intero, `\useval{nome}` lo stampa di
+nuovo, `\pick[nome]{uno \or due}` stampa una variante. Per i calcoli: `\inteval`
+(interi) e `\fpeval`. Prova tutti i valori: qui `a` non può essere 4, perché $2^4 = 4^2$
+darebbe due opzioni uguali.
 
-## Figures
+## Figure
 
 ```latex
 \exercise Osserva le figure.
@@ -156,44 +154,46 @@ $2^4 = 4^2$ would give two equal options.
 \end{parts}
 ```
 
-- `figure` needs `parts` with one column. For a figure shared by several
-  questions use two `minipage`s, with `\begin{parts}[ragged]` in the second.
-- `\fplot[options]{expression}[legend]` uses pgfplots syntax: `x^2`, `2*x`,
-  `exp(x)`, `ln(x)`, `sqrt(x)`, `sin(deg(x))`, `abs(x)`. Restrict `domain` to where
-  the function exists.
-- TikZ styles: `force`, `velocity`, `vector`, `axis arrow`, `dimension` (lengths),
-  `body` (blocks), `spring`, `surface` (line with hatching below it when drawn from
-  left to right), `ground` (hatched fill), `dither` (dotted fill, for liquids).
-- House style, unless the teacher wants something else: black, greys and
-  `SubjectColor` (blue in maths, green in physics, set by `subject`); `solid`,
-  `dashed`, `dotted` to tell curves apart; `dither` or `ground` rather than solid
-  grey, which photocopies badly.
+- `figure` vuole `parts` a una colonna. Per una figura comune a più quesiti usa due
+  `minipage`, con `\begin{parts}[ragged]` nella seconda.
+- `\fplot[opzioni]{espressione}[legenda]` usa la sintassi di pgfplots: `x^2`, `2*x`,
+  `exp(x)`, `ln(x)`, `sqrt(x)`, `sin(deg(x))`, `abs(x)`. Limita `domain` a dove la
+  funzione esiste.
+- Stili TikZ: `force`, `velocity`, `vector`, `axis arrow`, `dimension` (lunghezze),
+  `body` (blocchi), `spring`, `surface` (linea con tratteggio sotto, se disegnata da
+  sinistra verso destra), `ground` (riempimento tratteggiato), `dither` (riempimento a
+  puntini, per i liquidi).
+- Stile di casa, se il docente non vuole altro: nero, grigi e `SubjectColor` (blu in
+  matematica, verde in fisica, deciso da `subject`); `solid`, `dashed`, `dotted` per
+  distinguere le curve; `dither` o `ground` invece di un grigio uniforme, che si
+  fotocopia male.
 
-## Notation
+## Notazione
 
-`\qty{9.81}{m/s^2}`, `\num{3.2e5}`, `\unit{kg}`; `\abs{x}`, `\norm{v}`;
-`\sen`, `\tg`, `\arcsen`, `\arctg`; `\spR`, `\spN`, `\spZ`, `\spQ`; `\Dom f`,
-`\Ima f`; vectors `\vb{F}`, `\vect{AB}`.
+`\qty{9.81}{m/s^2}`, `\num{3.2e5}`, `\unit{kg}`; `\abs{x}`, `\norm{v}`; `\sen`, `\tg`,
+`\arcsen`, `\arctg`; `\spR`, `\spN`, `\spZ`, `\spQ`; `\Dom f`, `\Ima f`; vettori
+`\vb{F}`, `\vect{AB}`.
 
-## Common mistakes
+## Errori frequenti
 
-- `pts=0,5` → write `pts=0.5`.
-- A value with commas or square brackets needs braces: `title={Rette, parabole}`.
-- `\item` instead of `\itemx`; `choices` without `\correct`.
-- Letters of the options written in a solution ("la risposta è B"): options are
-  shuffled, so write the value instead.
-- Referring to another question by its letter when questions are shuffled.
-- `\verb` inside `parts`.
-- `\newpage` after `\finalscore` inside `\copies`: it is automatic.
-- Compiling once: footer, answer table and `mcq` need two runs.
+- `pts=0,5` → si scrive `pts=0.5`.
+- Un valore con virgole o parentesi quadre va tra graffe: `title={Rette, parabole}`.
+- `\item` al posto di `\itemx`; `choices` senza `\correct`.
+- La lettera dell'opzione scritta in una soluzione («la risposta è B»): le opzioni si
+  mescolano, meglio scrivere il valore.
+- Citare un altro quesito con la lettera quando i quesiti sono mescolati.
+- `\verb` dentro `parts`.
+- `\newpage` dopo `\finalscore` dentro `\copies`: è automatico.
+- Compilare una volta sola: piè di pagina, tabella delle risposte e `mcq` ne vogliono
+  due.
 
-After compiling, look in the log for `Package fancytests Warning`: it reports
-questions without a correct option and questions with two equal options.
+Dopo la compilazione cerca nel log `Package fancytests Warning`: segnala i quesiti senza
+opzione corretta e quelli con due opzioni uguali.
 
-## Teacher copy and reduced version
+## Copia del docente e versione ridotta
 
-If the test is `verifica.tex`, a second file prints the teacher copy with the same
-questions and numbers. Use `reduced` instead of `answers` for the DSA version.
+Se la verifica è `verifica.tex`, un secondo file stampa la copia del docente con gli
+stessi quesiti e numeri. Per la versione DSA metti `reduced` al posto di `answers`.
 
 ```tex
 \PassOptionsToPackage{answers}{fancytests}

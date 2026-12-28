@@ -1,0 +1,1213 @@
+\documentclass[10pt]{article}
+
+% The documentation loads the library itself: every example is compiled live.
+\usepackage[seed=2026]{fancytests}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand*\familydefault{\sfdefault}
+\geometry{a4paper, top=22mm, bottom=22mm, left=22mm, right=22mm}
+
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\hypersetup{colorlinks, linkcolor=FriendlyDenim, urlcolor=FriendlyDenim}
+
+% ---------------------------------------------------------------------------
+% Documentation helpers
+% ---------------------------------------------------------------------------
+\lstdefinestyle{ftcode}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{FriendlyDenim},
+  commentstyle=\color{black!50},
+  columns=fullflexible, keepspaces=true, breaklines=true,
+  literate={à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+           {’}{{'}}1,
+}
+\lstset{style=ftcode}
+
+% code above, result below
+\newtcblisting{example}{
+  enhanced, colback=white, colframe=black!20, colbacklower=white,
+  listing above text, sharp corners, boxrule=.5pt,
+  segmentation style={black!20, solid},
+  listing options={style=ftcode},
+  before upper={\ResetAllScores\testsetup{subject=math}\ftDocNewCopy},
+  title={\small Example}, coltitle=black!70, colbacktitle=black!4,
+  fonttitle=\bfseries}
+% code only
+\newtcblisting{code}{
+  enhanced, colback=black!3, colframe=black!12, listing only, sharp corners,
+  boxrule=.4pt, listing options={style=ftcode}}
+
+\newcommand*{\cs}[1]{\texttt{\textbackslash#1}}
+\newcommand*{\env}[1]{\texttt{#1}}
+\newcommand*{\key}[1]{\texttt{\color{FriendlyDenim}#1}}
+\newcommand*{\meta}[1]{\ensuremath{\langle}\textit{#1}\ensuremath{\rangle}}
+\newcommand*{\opt}[1]{\texttt{#1}}
+\newcommand*{\marg}[1]{\texttt{\{}\meta{#1}\texttt{\}}}
+\newcommand*{\oarg}[1]{\texttt{[}\meta{#1}\texttt{]}}
+
+% key tables
+\newenvironment{keys}
+  {\par\smallskip\noindent\small
+   \renewcommand{\arraystretch}{1.25}%
+   \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}
+                          >{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}X@{}}
+   \toprule \textbf{Key} & \textbf{Default} & \textbf{Meaning}\\ \midrule}
+  {\bottomrule\endtabularx\par\smallskip}
+
+\newenvironment{cmds}
+  {\par\smallskip\noindent\small
+   \renewcommand{\arraystretch}{1.25}%
+   \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}X@{}}
+   \toprule \textbf{Command} & \textbf{Meaning}\\ \midrule}
+  {\bottomrule\endtabularx\par\smallskip}
+
+\newcommand*{\note}[1]{%
+  \par\smallskip\noindent
+  \colorbox{FriendlyYellow!18}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Note.} #1}}%
+  \par\smallskip}
+
+% every example is a separate copy (its own answer table)
+\ExplSyntaxOn
+\NewDocumentCommand \ftDocNewCopy { } { \int_gincr:N \g__ft_version_int }
+\ExplSyntaxOff
+\makeatletter
+\newcommand*{\ftmbox}{\ft@mbox}
+\newcommand*{\ftmline}{\ft@mline}
+\makeatother
+
+% the test header switches the page style off: keep page numbers in the manual
+\NewCommandCopy\ftOrigTestheader\testheader
+\RenewDocumentCommand\testheader{O{}}{\ftOrigTestheader[#1]\pagestyle{plain}}
+
+\setlength{\parskip}{.45em}
+\setlength{\emergencystretch}{3em}
+\linespread{1.1}
+
+\title{\Huge\bfseries fancytests\\[.3em]
+  \Large\mdseries Maths and physics tests in \LaTeX}
+\author{Matteo Bramardi\\[.2em]
+  \normalsize co-authored with Claude (Anthropic)}
+\date{Version 2.0.0 --- December 2026}
+
+% the package loads babel in Italian: English names for these two headings
+\addto\captionsitalian{\renewcommand{\contentsname}{Contents}%
+  \renewcommand{\abstractname}{Abstract}}
+
+\begin{document}
+\pagestyle{plain}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent
+\textsf{fancytests} is a \LaTeX{} package for writing school tests in
+mathematics and physics. Every command takes named options
+(\texttt{key=value}).
+
+It provides: a test header (full or compact) with the boxes required for
+students with DSA; exercises and questions with automatic score totals;
+multiple-choice questions with shuffled options and an exported answer key;
+reproducible randomisation of variants, numbers, questions and exercises;
+several copies, reduced versions and teacher copies with solutions from the
+same source; questions with a figure beside them; standard styles for function graphs and physics diagrams.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%% ===========================================================================
+\section{Getting started}
+%% ===========================================================================
+
+\subsection{About this package}
+
+\textsf{fancytests} contains only what is needed to write tests, with a uniform
+\texttt{key=value} syntax, and loads as few packages as possible to keep
+compilation fast.
+
+Version 2.0.0 removed the \opt{legacy} option of the 1.x versions; the file
+\texttt{MIGRATION.md} in the repository lists the old commands and their
+replacements, and the few changes that can affect the layout of tests written
+for 1.x.
+
+The \texttt{examples} folder of the repository contains a complete maths test
+and a complete physics test, each with its teacher copy: they are the best
+starting point for a new test.
+
+\textsf{fancytests} comes from \textsf{fancylessons}, the original package, written
+by hand by Matteo Bramardi. This rewrite and its manual were co-authored with
+Claude, an AI model by Anthropic, which wrote and tested most of the new code
+under the author's direction.
+
+\subsection{Installation}
+
+The package is a single file, \texttt{fancytests.sty}. Put it in the same
+folder as the document and load it in the preamble.
+
+On Overleaf, the simplest way to keep it up to date is to link it from GitHub:
+\emph{Upload} $\to$ \emph{From external URL}, with the address
+\begin{center}\small
+\texttt{https://raw.githubusercontent.com/Bradwave/fancytests/main/fancytests.sty}
+\end{center}
+The \emph{Refresh} button of the linked file downloads the latest version.
+Replace \texttt{main} with a release tag (e.g.\ \texttt{v1.2.0}) to freeze a
+project on that version, which is advisable for tests already given.
+
+\note{On Overleaf, use \TeX{} Live 2023 or later (Menu $\to$ Settings $\to$
+\TeX{} Live version). Older versions lack some \LaTeX3 functions used by the
+package.}
+
+The README of the repository (in Italian) gives the steps for Overleaf, for TeXlyre,
+an editor that compiles inside the browser, and for working with an AI assistant.
+
+\subsection{A minimal test}
+
+\begin{code}
+\documentclass[10pt]{article}
+\usepackage{fancytests}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand*\familydefault{\sfdefault}
+\geometry{a4paper, top=15mm, bottom=15mm, left=17.5mm, right=17.5mm}
+\linespread{1.25}
+
+\testsetup{class=4M, subject=math, dsa=rid}
+
+\begin{document}
+\testheader[date=20/03/2026, title={Logaritmi}]
+
+\exercise Risolvi le seguenti equazioni.
+\begin{parts}[cols=2]
+  \itemx[pts=1] $3^x = 9$
+  \itemx[pts=1] $\log_2 x = 3$
+\end{parts}
+
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] Quale funzione è sempre crescente?
+    \begin{choices}
+      \correct $e^x$
+      \choice  $e^{-x}$
+      \choice  $\ln(-x)$
+      \choice[fixed] Nessuna delle precedenti
+    \end{choices}
+\end{parts}
+
+\vfill
+\finalscore
+\end{document}
+\end{code}
+
+The package already loads \textsf{babel} (Italian), \textsf{geometry},
+\textsf{amsmath}, \textsf{amssymb}, \textsf{mathtools}, \textsf{tabularx},
+\textsf{booktabs}, \textsf{enumitem}, \textsf{xcolor}, \textsf{bm},
+\textsf{cancel}, \textsf{tikz}, and, unless disabled, \textsf{pgfplots} and
+\textsf{siunitx}. Do not load them again with different options.
+
+\subsection{Package options}
+
+Options are given when loading the package:
+\verb|\usepackage[seed=42, answers]{fancytests}|.
+
+\begin{keys}
+\key{subject} & \opt{math} & Default subject: \opt{math} or \opt{physics}.
+  Sets the colour (blue or green) and the word in the title.\\
+\key{plots} & \opt{true} & Load \textsf{pgfplots}. With \opt{false} the
+  \env{ftplot} environment is not available, but loading is faster.\\
+\key{units} & \opt{true} & Load \textsf{siunitx} (for \cs{qty}, \cs{num}, \ldots),
+  set up with the decimal comma.\\
+\key{seed} & \opt{1} & Seed of the random generator (section~\ref{sec:random}).
+  \opt{0} = a different seed at every compilation.\\
+\key{answers} & off & Teacher copy: correct options highlighted, \env{solution}
+  boxes printed.\\
+\key{reduced} & off & Reduced (DSA) version: questions marked \key{noreduced}
+  are left out.\\
+\key{nofigures} & off & Fast draft: every TikZ picture and graph is replaced by
+  an empty frame. Frames only approximate the size of the figures, so page
+  breaks can differ; numbers drawn inside a figure are not drawn.\\
+\key{cache} & off & Store figures and recompile them only when their code
+  changes (package \textsf{memoize}). Needs shell escape, which is enabled on
+  Overleaf.\\
+\end{keys}
+
+\subsection{Compilation speed}
+
+Most of the compilation time is spent loading packages and drawing graphs.
+
+A graph (\env{ftplot}) that is identical to one already drawn is copied instead
+of being drawn again, so further copies of a test cost very little. This is
+automatic. A graph is drawn again whenever something could change it: different
+code or options, another font size, colour, line width or \cs{pgfplotsset};
+graphs that contain \cs{pick}, \cs{randint}, \cs{useval}, random functions or
+commands defined by you are always drawn. If a repeated graph is ever wrong,
+\cs{testsetup}\verb|{reuse=false}| switches this off.
+
+To speed things up further:
+
+\begin{itemize}[nosep]
+\item while writing, use \opt{nofigures}: pictures become placeholders;
+\item use \opt{cache}: each picture is drawn once and reused until its code
+  changes. The first two compilations are slower, the following ones much
+  faster;
+\item if a test has no graphs, use \opt{plots=false}.
+\end{itemize}
+
+\note{With \opt{cache}, a picture whose content depends on randomisation
+through a macro defined elsewhere (e.g.\ a shuffled graph stored in a macro)
+cannot be recognised as changed. After changing such pictures or the seed,
+use \emph{Recompile from scratch} on Overleaf, which empties the cache.}
+
+%% ===========================================================================
+\section{Global settings: \cs{testsetup}}
+%% ===========================================================================
+
+\cs{testsetup}\marg{keys} sets options for everything that follows. In the
+preamble it sets the defaults of the document; the same keys can be given to
+\cs{testheader} for a single test, or to \cs{copies} for a set of copies
+(section~\ref{sec:copies}).
+
+\subsection{Header and footer}
+
+\begin{keys}
+\key{subject} & \opt{math} & \opt{math} / \opt{physics} (also \opt{matematica},
+  \opt{fisica}); any other text is printed as given.\\
+\key{class} & --- & Class, e.g.\ \opt{4M}.\\
+\key{date} & empty & Date; when empty, a blank \_\_/\_\_/\_\_\_\_ is printed.\\
+\key{title} & empty & Subtitle of the test (topic).\\
+\key{type} & \opt{Verifica} & Type of test: \opt{Verifica}, \opt{Test},
+  \opt{Interrogazione}, \ldots\\
+\key{style} & \opt{full} & Header layout: \opt{full} or \opt{compact}.\\
+\key{titlebreak} & \opt{auto} & Compact header only: put the title on its own
+  line when it does not fit next to the subject (\opt{auto}), always
+  (\opt{always}) or never, letting it wrap (\opt{never}).\\
+\key{dsa} & \opt{none} & DSA boxes: \opt{none}, \opt{dsa}, \opt{rid}
+  (section~\ref{sec:header}).\\
+\key{timing} & \opt{true} & Print start, end and hand-in time fields.\\
+\key{recovery} & empty & Date of the original test, for a resit
+  (``recupero del \ldots'').\\
+\key{gradebox} & \opt{VOTO} & Label of the grade box.\\
+\key{showversion} & off & Print the copy number next to the class (\#1, \#2,
+  \ldots).\\
+\key{footer} & off & Footer with test, class, copy number (with
+  \key{showversion}) and page ``x/y'' of the copy; from the second page also a
+  space for the name (section~\ref{sec:footer}).\\
+\end{keys}
+
+The header keys also accept Italian names: \key{materia}, \key{classe},
+\key{data}, \key{titolo}, \key{tipo}, \key{orari}, \key{recupero}, \key{voto}.
+
+\subsection{Versions and random choices}
+
+\begin{keys}
+\key{answers} & off & Same as the package option, but can be switched on and
+  off inside the document.\\
+\key{solutions} & \opt{all} & Teacher copy: print the solutions in \opt{all}
+  the copies or only in the \opt{first} one.\\
+\key{diff-marks} & \opt{always} & Difficulty squares: \opt{always}, or only in
+  the \opt{teacher} copy.\\
+\key{reduced} & off & Reduced version: questions marked \key{noreduced} are
+  left out.\\
+\key{seed} & \opt{1} & Restart the random generator from this seed
+  (\opt{0} = a different one at every compilation).\\
+\key{shuffle} & \opt{true} & Shuffle multiple-choice options.\\
+\key{shuffleparts} & \opt{false} & Shuffle the questions of every \env{parts}.\\
+\key{reuse} & \opt{true} & Copy identical graphs instead of drawing them
+  again.\\
+\end{keys}
+
+\subsection{Questions and scores}
+
+\begin{keys}
+\key{labels} & \opt{box} & Labels of multiple-choice options: \opt{box}
+  ($\square$), \opt{letters} (A, B, C, \ldots) or \opt{boxed} (letters in
+  small boxes).\\
+\key{mcq} & \opt{none} & Where multiple-choice questions are graded:
+  \opt{none}, \opt{band} (answer table) or \opt{margin}
+  (section~\ref{sec:answertable}).\\
+\key{motivation} & \opt{0} & Space for the motivation after the options of
+  multiple-choice questions, in lines (\opt{0} = none).\\
+\key{motivation-style} & \opt{blank} & \opt{blank} (empty space) or \opt{grid}
+  (light grey squares).\\
+\key{motivation-mark} & \opt{below} & Look of the motivation mark:
+  \opt{line}, \opt{below} (line with a tiny M underneath) or \opt{label}
+  (tiny M before the line).\\
+\key{margin-mark} & \opt{side} & With \opt{mcq=margin}: motivation mark
+  left of the score box (\opt{side}) or centred below it (\opt{below}).\\
+\key{grid-frame} & \opt{rules} & Frame of the answer table: \opt{cells},
+  \opt{rules} or \opt{lines} (section~\ref{sec:answertable}).\\
+\key{figwidth} & \verb|.35\linewidth| & Width of the figures beside the
+  questions (section~\ref{sec:figures}).\\
+\key{scores} & \opt{true} & Score boxes next to the questions. With
+  \opt{false} no score box is printed and the text of the questions reaches
+  the right margin (useful for exercise sheets, together with
+  \key{autoclose=false}); points are still added up.\\
+\key{decimal} & \opt{.} & Decimal mark in the score boxes.\\
+\key{opacity} & \opt{12} & Intensity (\%) of the coloured score boxes.\\
+\key{grade-min}, \key{grade-max} & \opt{2}, \opt{10} & Lowest and highest grade
+  in the grade formula.\\
+\key{final} & \opt{compact} & Default style of \cs{finalscore}.\\
+\key{autoclose} & \opt{true} & Close automatically an exercise left open
+  (section~\ref{sec:exercises}).\\
+\end{keys}
+
+%% ===========================================================================
+\section{The header}\label{sec:header}
+%% ===========================================================================
+
+\cs{testheader}\oarg{keys} starts a new test: it prints the header, resets
+exercise numbers and scores and increases the copy number. It accepts all the
+keys of \cs{testsetup}; the values given here hold for this whole test, until
+the next \cs{testheader}, and then return to the previous ones (except
+\key{seed}).
+
+\subsection{Full header}
+
+\begin{example}
+\testheader[class=4M, date=20/03/2026,
+  title={Logaritmo, equazioni esponenziali e logaritmiche}]
+\end{example}
+
+\subsection{Compact header}
+
+\key{style=compact} uses about half the height. The title and the class share
+the first row, names and times share the second, the DSA boxes and the resit
+date go on an optional third row. A thin rule closes the header. When the
+title does not fit on the first row it moves, as a whole, to a row of its own
+(key \key{titlebreak}).
+
+\begin{example}
+\testheader[style=compact, class=4M, subject=physics,
+  title={Onde e acustica}, dsa=dsa, recovery=12/05/2026]
+\end{example}
+
+\subsection{DSA boxes, times, resits}
+
+\begin{itemize}[nosep]
+\item \key{dsa=dsa}: \emph{Schemi e calcolatrice}, \emph{Riduzione es./tempo
+  aggiuntivo}, \emph{Compensazione};
+\item \key{dsa=rid}: \emph{Uso della calcolatrice}, \emph{Uso di schemi/mappe},
+  \emph{Riduzione es./tempo aggiuntivo};
+\item \key{dsa=none}: no boxes.
+\end{itemize}
+\key{timing=false} removes the time fields (e.g.\ for oral tests);
+\key{recovery=}\meta{date} prints ``recupero del \meta{date}''.
+
+\begin{example}
+\testheader[class=4G, type=Interrogazione, subject=physics,
+  timing=false, date=02/02/2026]
+\end{example}
+
+\subsection{Footer}\label{sec:footer}
+
+By default the pages of a test have no footer. \cs{testsetup}\verb|{footer}|
+adds one, useful when sheets can get mixed up:
+\begin{center}
+\fbox{\parbox{.95\linewidth}{\scriptsize\color{black!65}Nome e cognome:
+\dotline{16em}\hfill Verifica di Matematica | Classe 4M | Copia \#2 | pag.\ 2/2}}
+\end{center}
+The name field is left out on the first page, where the header already has it.
+Pages are counted separately for each copy. The total is known after a second
+compilation, which Overleaf runs by itself. Leave a bottom margin of at least
+\qty{15}{mm}.
+
+%% ===========================================================================
+\section{Exercises}\label{sec:exercises}
+%% ===========================================================================
+
+\cs{exercise}\oarg{keys} prints the heading ``Esercizio $n$'' followed by the
+text of the exercise.
+
+\begin{keys}
+\key{diff} & --- & Difficulty from 1 to 3, shown as coloured squares.\\
+\key{title} & --- & A different heading, e.g.\ \opt{title=Test intermedi}.
+  \cs{exercise}\verb|[Test intermedi]| also works.\\
+\key{bonus} & off & Bonus exercise: heading ``Esercizio Bonus*'', points go to
+  the bonus, not to the total. \cs{bonusexercise} is a shortcut.\\
+\key{motivation} & --- & Motivation space for the multiple-choice questions of
+  this exercise, in lines (section~\ref{sec:answertable}).\\
+\key{fixed}, \key{follow} & --- & Used only when exercises are shuffled
+  (section~\ref{sec:shuffle}).\\
+\end{keys}
+
+An exercise starts on a new page when fewer than four lines are left, so that
+its heading is never alone at the bottom.
+
+\subsection{Closing an exercise}
+
+\cs{exercisescore}\oarg{keys} closes the exercise and prints its score box on
+the right. Without options the score is the sum of the questions. Options:
+\key{pts} imposes the score (\cs{exercisescore}\verb|[5]| is the same as
+\verb|[pts=5]|), \key{label} changes the label (default E1, E2, \ldots),
+\key{short} makes the box narrower. For bonus exercises use
+\cs{bonusexercisescore}; \cs{bonusexercisenote} prints the explanatory note.
+
+If an exercise is not closed, the next \cs{exercise} or \cs{finalscore} closes
+it (key \key{autoclose}). With \cs{vfill}\cs{finalscore} the score box of the last
+exercise stays next to the exercise, above the empty space. Close it explicitly before a \cs{newpage}, otherwise
+the score box ends up at the top of the next page.
+
+\begin{example}
+\exercise[diff=2] Un'onda si propaga con velocità $v = \qty{340}{m/s}$.
+\begin{parts}
+  \itemx[pts=1] Calcola la lunghezza d'onda per $f = \qty{170}{Hz}$.
+  \itemx[pts=0.5] Come varia $\lambda$ se $f$ raddoppia?
+\end{parts}
+\exercisescore
+
+\exercise Spiega la differenza tra scala lineare e logaritmica.
+\exercisescore[2]
+
+\bonusexercise Determina il tempo di dimezzamento dello Iodio-131.
+\bonusexercisescore[0.5]
+\bonusexercisenote
+\end{example}
+
+%% ===========================================================================
+\section{Questions: the \env{parts} environment}
+%% ===========================================================================
+
+Questions are written inside \env{parts}, one \cs{itemx} each. Letters
+continue across several \env{parts} of the same exercise and restart at every
+\cs{exercise}. The score of each question appears at the right of its first
+line.
+
+\subsection{Options of \env{parts}}
+
+\begin{keys}
+\key{stretch} & \opt{1.5} & Spacing between questions, as a multiple of the
+  line height (\opt{1} = no extra space).\\
+\key{cols} & \opt{1} & Number of columns; questions fill the rows from left to
+  right.\\
+\key{start} & --- & Letter to start from (\opt{start=3} starts at ``c'').\\
+\key{ragged} & off & Ragged-right text instead of justified.\\
+\key{shuffle} & off & Shuffle the questions (section~\ref{sec:shuffle}).\\
+\end{keys}
+
+\subsection{Options of \cs{itemx}}
+
+\begin{keys}
+\key{pts} & --- & Points of the question; added to the exercise.\\
+\key{diff} & --- & Difficulty 1--3, squares at the left of the letter.\\
+\key{mark} & off & Highlight the letter.\\
+\key{upper} & off & Capital letter.\\
+\key{noreduced} & off & Leave the question out of the reduced version.\\
+\key{figure} & --- & A figure beside the question, on its left
+  (section~\ref{sec:figures}).\\
+\key{figwidth} & \verb|.35\linewidth| & Width reserved for the figure.\\
+\key{motivation} & --- & Space after the question, in lines: for the motivation
+  of a multiple-choice question or for the answer to an open one.\\
+\key{fixed}, \key{follow} & --- & For shuffled questions.\\
+\end{keys}
+
+\begin{example}
+\exercise Risolvi.
+\begin{parts}[cols=2, stretch=1.3]
+  \itemx[pts=1] $3^x - 2^x = 0$
+  \itemx[pts=1] $\log_{10}(2x-1) + \log_{10}(x) = 1$
+  \itemx[pts=1, diff=2] $e^{2x} - e^{x+1} = 0$
+  \itemx[pts=1, mark] $5 \cdot 2^x - 12 = 2^x$
+\end{parts}
+\end{example}
+
+\subsection{A figure beside a question}\label{sec:figures}
+
+\cs{itemx}\verb|[figure={...}]| puts a graph, a TikZ picture or an image on the
+left of its question. Figure and question are vertically centred and move
+together when questions are shuffled; in the reduced version they are left out
+together. Inside \key{figure}, \cs{linewidth} is the width reserved for the
+figure. Questions with and without a figure can be mixed freely in the same
+\env{parts}.
+
+\begin{example}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1, figure={%
+      \begin{ftplot}[width=\linewidth, height=4cm,
+                     xmin=-2.9, xmax=2.9, ymin=-2.4, ymax=3.4]
+        \fplot[domain=-2.9:2.9]{x^2 - 1}
+      \end{ftplot}}]
+    Quale funzione è rappresentata in figura?
+    \begin{choices}
+      \correct $x^2 - 1$ \choice $x^2 + 1$ \choice $1 - x^2$ \choice $(x - 1)^2$
+    \end{choices}
+  \itemx[pts=1, motivation=2] Per quali valori di $x$ è negativa?
+\end{parts}
+\exercisescore
+\end{example}
+
+\key{figure} works in \env{parts} with one column. When a figure belongs to
+several questions, use two \env{minipage}s, as below.
+
+\subsection{A figure beside several questions}
+
+\env{parts} works inside a \env{minipage}; the scores stay at the right edge
+of the minipage.
+
+\begin{example}
+\exercise Osserva il grafico.
+
+\begin{minipage}[c]{.36\linewidth}
+  \centering
+  \begin{ftplot}[xmin=-1.9, xmax=8.1, ymin=-3.9, ymax=3.1,
+                 width=5.5cm, height=5cm]
+    \fplot[domain=0.01:8]{ln(x)/ln(3)}
+  \end{ftplot}
+\end{minipage}\hfill
+\begin{minipage}[c]{.6\linewidth}
+  \begin{parts}[ragged]
+    \itemx[pts=1] Quale funzione è rappresentata?
+    \itemx[pts=1] Determina dominio e immagine.
+  \end{parts}
+\end{minipage}
+\end{example}
+
+\subsection{Reduced versions}
+
+Mark with \key{noreduced} the questions to leave out of the reduced (DSA)
+version, and compile with the package option \opt{reduced} (or
+\cs{testsetup}\verb|{reduced}|). The omitted
+questions disappear, the following letters move up and their points are not
+counted. Full and reduced versions come from the same file. Omitted questions do not
+appear in the answer key nor in the answer table; a \env{parts} whose
+questions are all omitted prints nothing. The questions that remain are the
+same, with the same numbers and options, as in the full version with the same
+seed.
+
+\begin{example}
+\testsetup{reduced}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] Primo quesito.
+  \itemx[pts=2, noreduced] Quesito omesso nella versione ridotta.
+  \itemx[pts=1] Terzo quesito, stampato come b.
+\end{parts}
+\exercisescore
+\testsetup{reduced=false}
+\end{example}
+
+%% ===========================================================================
+\section{Scores and grade}
+%% ===========================================================================
+
+\subsection{Score commands}
+
+\begin{cmds}
+\cs{score}\oarg{short}\marg{n} & Add $n$ points to the current exercise and
+  print the box. Inside \env{parts} use \key{pts} instead.\\
+\cs{invscore}\marg{n} & Add points without printing anything.\\
+\cs{scorebox}\oarg{short}\marg{n} & Print a box without adding points.\\
+\cs{emptyscorebox} & An empty box.\\
+\cs{exercisescore}\oarg{keys} & Close the exercise (section~\ref{sec:exercises}).\\
+\cs{currenttotal} & Total of the closed exercises so far.\\
+\cs{ResetAllScores} & Reset everything (done by \cs{testheader}).\\
+\end{cmds}
+
+Scores are computed with exact decimal arithmetic and printed with up to two
+decimals: $1 \to 1.0$, $0.75 \to 0.75$.
+
+\subsection{Final score: \cs{finalscore}}
+
+\cs{finalscore}\oarg{keys} closes the last exercise, prints the summary and
+resets the scores, ready for the next copy.
+
+\begin{keys}
+\key{style} & \opt{compact} & \opt{table}: table E1, E2, \ldots, EB, Tot.\ and
+  formula; \opt{compact}: formula and total on one line; \opt{formula}: formula
+  only; \opt{minimal}: total only; \opt{none}.\\
+\key{max} & sum & Maximum score shown, if different from the computed total.\\
+\key{bonus} & \opt{auto} & Bonus column in the table: \opt{auto} (only if there
+  are bonus points), \opt{true}, \opt{false}.\\
+\key{label} & \opt{Tot:} & Label of the total.\\
+\end{keys}
+
+The formula is
+$\text{voto} = \frac{\text{punti ottenuti}}{\text{punti massimi}}
+\cdot (\text{max} - \text{min}) + \text{min}$ with \key{grade-min} and
+\key{grade-max} of \cs{testsetup} (default $2$ and $10$).
+
+\begin{example}
+\exercise Primo. \begin{parts}\itemx[pts=2] a \itemx[pts=1.5] b\end{parts}
+\exercise Secondo. \begin{parts}\itemx[pts=3] c\end{parts}
+\bonusexercise Bonus. \bonusexercisescore[0.5]
+\finalscore[style=table]
+\end{example}
+
+\begin{example}
+\exercise Unico. \exercisescore[6]
+\finalscore
+\end{example}
+
+%% ===========================================================================
+\section{Multiple-choice questions}
+%% ===========================================================================
+
+\subsection{The \env{choices} environment}
+
+Inside \env{choices}, \cs{correct} starts the correct option and \cs{choice}
+a wrong one. Options are shuffled; the number of columns is chosen
+automatically: all on one row if they fit, otherwise two columns, otherwise
+one. Long options wrap with a hanging indent.
+
+\begin{example}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] Quale funzione ha dominio $x \ge -3$?
+    \begin{choices}
+      \correct $\sqrt{x+3}$
+      \choice  $\log(x+3)$
+      \choice  $e^{x+3}$
+      \choice  $\frac{1}{x+3}$
+    \end{choices}
+  \itemx[pts=1] Se $f(x)$ è una decrescita esponenziale, $\ln f(x)$ è
+    \begin{choices}
+      \correct una retta con pendenza negativa.
+      \choice  una retta con pendenza positiva.
+      \choice  una curva logaritmica decrescente.
+      \choice[fixed] nessuna delle precedenti.
+    \end{choices}
+\end{parts}
+\end{example}
+
+\subsection{Options}
+
+\begin{keys}
+\key{cols} & \opt{auto} & \opt{auto}, or a fixed number of columns.\\
+\key{shuffle} & \opt{true} & Shuffle the options (global default in
+  \cs{testsetup}).\\
+\key{labels} & \opt{box} & \opt{box}, \opt{letters} or \opt{boxed}.\\
+\key{motivation} & --- & Motivation space for this question, in lines.\\
+\key{indent} & \opt{0pt} & Left indent (\cs{itmindent} outside \env{parts}).\\
+\key{before} & \opt{2pt} & Space above the options.\\
+\key{rowsep} & \opt{0pt} & Extra space between rows of options.\\
+\key{after} & \opt{.25em} & Space below the options.\\
+\end{keys}
+
+Options of a single choice:
+\cs{choice}\verb|[fixed]| keeps the option in its position (typically the last
+one, ``Nessuna delle precedenti''); \cs{correct}\verb|[if={v=2}]| makes the
+option correct only when the variant \opt{v} chosen by \cs{pick} is the second
+(section~\ref{sec:random}).
+
+Options can contain anything, including TikZ pictures.
+
+\subsection{Answer key and teacher copy}
+
+Every compilation writes the file \meta{document name}\texttt{.key.csv}, with
+one line per multiple-choice question:
+
+\begin{code}
+versione;esercizio;quesito;risposta
+1;2;b;C
+1;2;c;A
+2;2;b;B
+\end{code}
+
+\texttt{versione} is the copy number (one per \cs{testheader}),
+\texttt{esercizio} the exercise number (\texttt{B} for the bonus),
+\texttt{quesito} the letter of the question, \texttt{risposta} the letter of
+the correct option in the printed order. On Overleaf the file is in
+\emph{Logs and output files}.
+
+Two mistakes are reported as warnings in the log, with copy, exercise and
+question: a question without a correct option (which would be missing from the
+key), and two identical options. Numbers computed with \cs{useval},
+\cs{inteval} or \cs{fpeval} are compared after the calculation, so a question
+that is wrong only for certain random numbers is found too. Options that look
+the same but are written differently ($0.5$ and $\frac12$) are not recognised.
+
+With the option \opt{answers} (or \cs{testsetup}\verb|{answers}|) the correct
+options are highlighted. Since the seed is the same, the teacher copy matches
+the student copies exactly.
+
+\begin{example}
+\testsetup{answers, labels=letters}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] Capitale d'Italia?
+    \begin{choices}
+      \correct Roma \choice Milano \choice Torino \choice[fixed] Nessuna
+    \end{choices}
+\end{parts}
+\begin{solution}
+Roma è la capitale dal 1871.
+\end{solution}
+\testsetup{answers=false, labels=box}
+\end{example}
+
+\subsection{Answer table and motivations}\label{sec:answertable}
+
+When grading by hand, the answers, the students' motivations and the points
+should be in one place. A correct answer gets full points; the motivation is
+read only when the answer is wrong. Students mark each question on a short
+grey line \ftmline{} (the \emph{motivation mark}) with a tick ($\checkmark$) if they motivated the answer on the
+test, or with \textbf{F} if the motivation is on a separate sheet (\emph{foglio
+a parte}). The library offers two layouts, chosen with \key{mcq}.
+The mark has three looks, chosen with \cs{testsetup}\verb|{motivation-mark=...}|:
+\opt{line} \testsetup{motivation-mark=line}\ftmbox, \opt{below}
+\testsetup{motivation-mark=below}\ftmbox{} (default) and \opt{label}
+\testsetup{motivation-mark=label}\ftmbox\testsetup{motivation-mark=below}.
+
+\paragraph{The answer table (\opt{mcq=band}).} \cs{answergrid} prints a
+compact band of three rows: question labels, a cell for the answer letter
+with the motivation mark in its corner, and the score box, with the total at
+the end. Students tick the option next to the question and copy its letter
+into the table; you grade along one line and leave it only for wrong answers
+marked as motivated. With \opt{mcq=band} the multiple-choice questions lose
+their score box next to the question: their points are in the table only
+(open questions keep theirs). The table lists every multiple-choice question
+of the copy, in printed order, so it follows shuffling and reduced versions.
+
+\begin{example}
+\testsetup{mcq=band}
+\exercise Rispondi. Una risposta errata viene valutata solo se motivata.
+\begin{parts}
+  \itemx[pts=1] Quale funzione è sempre crescente?
+    \begin{choices}\correct $e^x$ \choice $e^{-x}$ \choice $-\ln x$\end{choices}
+  \itemx[pts=0.5] $\log_2 8$ vale
+    \begin{choices}\correct 3 \choice 4 \choice 8 \choice 16\end{choices}
+  \itemx[pts=2] Domanda aperta: dimostra che $\log_a b \cdot \log_b a = 1$.
+\end{parts}
+\answergrid
+\testsetup{mcq=none}
+\end{example}
+
+The frame of the table is chosen with \cs{testsetup}\verb|{grid-frame=...}| or
+\cs{answergrid}\verb|[frame=...]|: \opt{rules} (default, above) draws only the
+horizontal rules around the answers; \opt{cells} frames each answer cell;
+\opt{lines} draws no rules and gives each answer a writing line.
+
+\begin{example}
+\testsetup{mcq=band}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] $\log_2 8$ vale
+    \begin{choices}\correct 3 \choice 4 \choice 8 \choice 16\end{choices}
+  \itemx[pts=1] $\log_3 1$ vale
+    \begin{choices}\correct 0 \choice 1 \choice 3 \choice $-1$\end{choices}
+\end{parts}
+\answergrid[frame=cells, legend=false]
+\answergrid[frame=lines, legend=false]
+\testsetup{mcq=none}
+\end{example}
+
+Options of \cs{answergrid}:
+
+\begin{keys}
+\key{style} & \opt{band} & \opt{band} (the table above) or \opt{boxes}
+  (one row per question: letter followed by A$\square$ B$\square$ \ldots).\\
+\key{exercise} & \opt{all} / current & Questions of one exercise only
+  (default: whole copy for \opt{band}, current exercise for \opt{boxes}).\\
+\key{cell} & \opt{1.45cm} & Column width (\opt{band}); about ten questions
+  fit on one line, more continue on a second one.\\
+\key{frame} & \key{grid-frame} & \opt{cells}, \opt{rules} or \opt{lines}
+  (\opt{band}).\\
+\key{legend} & \opt{true} & Print the one-line legend of the motivation mark.\\
+\key{cols} & \opt{4} & Questions per row (\opt{boxes}).\\
+\key{title} & \opt{Risposte:} & Title of the grid (\opt{boxes}).\\
+\key{before}, \key{after} & \opt{.6em} & Space above and below.\\
+\end{keys}
+
+The questions are collected while the document is compiled and saved in the
+\texttt{.aux} file: if the table comes \emph{before} the questions (e.g.\ on
+the first page), a second compilation is needed, which Overleaf runs by
+itself. The same holds for the first compilation with \opt{mcq=band} or
+\opt{mcq=margin}.
+
+\paragraph{The margin layout (\opt{mcq=margin}).} No table: the motivation
+mark appears in the right margin, just left of the score box of each
+multiple-choice question, and the legend is printed once, after the first
+multiple-choice question of the copy. With
+\cs{testsetup}\verb|{margin-mark=below}| the mark goes centred below the score
+box instead, in the space that is usually empty there.
+
+\begin{example}
+\testsetup{mcq=margin}
+\exercise Rispondi.
+\begin{parts}
+  \itemx[pts=1] Quale funzione è sempre crescente?
+    \begin{choices}\correct $e^x$ \choice $e^{-x}$ \choice $-\ln x$\end{choices}
+\end{parts}
+\testsetup{margin-mark=below}
+\begin{parts}
+  \itemx[pts=1] $\log_2 8$ vale
+    \begin{choices}\correct 3 \choice 4 \choice 8 \choice 16\end{choices}
+\end{parts}
+\testsetup{mcq=none, margin-mark=side}
+\end{example}
+
+\paragraph{Motivation space.} Off by default. \key{motivation=}\meta{lines}
+adds space after the options, as empty space or light grey squares
+(\key{motivation-style=grid}). It can be set for the whole test
+(\cs{testsetup}), for one exercise (\cs{exercise}\verb|[motivation=2]|), for
+one question (\cs{itemx}\verb|[motivation=3]|) or in \env{choices}.
+
+\begin{example}
+\testsetup{motivation-style=grid}
+\exercise Rispondi motivando.
+\begin{parts}
+  \itemx[pts=1, motivation=2] $\log_2 8$ vale
+    \begin{choices}\correct 3 \choice 4 \choice 8 \choice 16\end{choices}
+\end{parts}
+\testsetup{motivation-style=blank}
+\end{example}
+
+\paragraph{Correction strips.} In the teacher copy (\opt{answers}) the table
+shows the correct letters, and a last page collects one \emph{correction strip}
+per copy: the correct letters with the same column widths as the student
+table, labelled with the copy number. Cut out the strip of a copy and lay it
+just under the student's answer row: each letter lines up with its answer.
+
+\subsection{Solutions}
+
+The \env{solution}\oarg{title} environment is printed only in the teacher copy
+(\opt{answers}); otherwise it is ignored. The default title is
+\emph{Soluzione}.
+
+It can follow an exercise or go inside a question, after its text or its
+\env{choices}. The second way is safer: the solution always stays with its
+question, also when questions are shuffled or left out of the reduced version,
+and there are no letters to write by hand.
+
+\begin{example}
+\testsetup{answers, labels=letters}
+\exercise Risolvi.
+\begin{parts}[cols=2]
+  \itemx[pts=1] $2^x = 8$
+    \begin{solution} $2^x = 2^3$, $x = 3$. \end{solution}
+  \itemx[pts=1] $\log_3 x = 2$
+    \begin{solution} $x = 3^2 = 9$. \end{solution}
+\end{parts}
+\testsetup{answers=false, labels=box}
+\end{example}
+
+With several copies, \cs{testsetup}\verb|{solutions=first}| prints the solutions
+only in the first one; the correct options are highlighted in all of them. If
+solutions mention numbers that change from copy to copy, keep the default
+\opt{all}.
+
+%% ===========================================================================
+\section{Randomisation}\label{sec:random}
+%% ===========================================================================
+
+\subsection{The seed}
+
+All random choices (shuffled options, questions and exercises, \cs{pick},
+\cs{randint}) come from one
+generator. Its seed is fixed, so every compilation gives the same copies and
+the teacher copy and the answer key always match.
+
+\begin{cmds}
+\verb|\usepackage[seed=42]{fancytests}| & Seed of the whole document
+  (default \opt{1}).\\
+\cs{testsetup}\verb|{seed=42}| & Same; inside the document, it restarts the
+  generator from that point.\\
+\cs{setseed}\verb|{42}| & Restart the generator from 42 here (e.g.\ before each
+  class).\\
+\verb|seed=0| & A different seed at every compilation.\\
+\end{cmds}
+
+\note{Do not use \opt{seed=0} for a real test: the answer key and the teacher
+copy would only match the student copies of the same compilation. To get new
+variants, change the number.}
+
+\subsection{Variants and numbers}
+
+\begin{cmds}
+\cs{pick}\oarg{name}\verb|{a \or b \or c}| & One of the variants at random. With
+  a name, the choice is remembered for \cs{correct}\verb|[if={name=2}]|.\\
+\cs{randint}\oarg{name}\marg{min}\marg{max} & A random integer between min
+  and max, remembered with the name.\\
+\cs{useval}\marg{name} & Print again the number drawn with that name.\\
+\end{cmds}
+
+\begin{example}
+\exercise
+Per quale funzione \pick[d]{$\Dom f = (1, +\infty)$ \or $\Dom f = (-1, +\infty)$}
+si ha $\Ima f = \spR$?
+\begin{choices}
+  \correct[if={d=1}] $f(x) = -\ln(x - 1)$
+  \correct[if={d=2}] $f(x) = -\ln(x + 1)$
+  \choice $f(x) = -e^{x - 1}$
+  \choice $f(x) = e^{x + 1}$
+\end{choices}
+
+Calcola $\randint[a]{2}{9} \cdot \randint[b]{2}{9}$.
+Il risultato è $\useval{a} \cdot \useval{b} = \inteval{\useval{a}*\useval{b}}$.
+\end{example}
+
+\subsection{Shuffling blocks}
+
+The \env{shuffle}\oarg{name} environment shuffles a list of blocks, which are
+then printed with \cs{shuffled}\marg{name}\marg{position}. Useful for graphs or
+pictures to be placed in a random order.
+
+\begin{example}
+\begin{shuffle}[g]
+  \block{\tikz\draw[thick] (0,0) -- (1,1);}
+  \block{\tikz\draw[thick] (0,1) -- (1,0);}
+  \block{\tikz\draw[thick] (0,.5) -- (1,.5);}
+\end{shuffle}
+(a) \shuffled{g}{1} \qquad (b) \shuffled{g}{2} \qquad (c) \shuffled{g}{3}
+\end{example}
+
+\subsection{Shuffling questions and exercises}\label{sec:shuffle}
+
+\env{parts}\verb|[shuffle]| shuffles its questions (\cs{testsetup}%
+\verb|{shuffleparts}| does it for every \env{parts}). The environment
+\env{exercises} shuffles the exercises it contains. Letters and exercise
+numbers are assigned after shuffling; scores and the answer key follow.
+
+\begin{itemize}[nosep]
+\item \key{fixed} keeps a question or exercise in its position (counted among
+  the blocks: see below);
+\item \key{follow} ties it to the previous one, so they move together.
+\end{itemize}
+
+\begin{example}
+\exercise Rispondi.
+\begin{parts}[shuffle]
+  \itemx[pts=1] Uno.
+  \itemx[pts=1] Due.
+  \itemx[pts=1] Tre: osserva il grafico.
+  \itemx[pts=1, follow] Quattro: con riferimento al quesito precedente\dots
+  \itemx[pts=1, fixed] Cinque (sempre nella quinta posizione tra i blocchi).
+\end{parts}
+\end{example}
+
+\begin{code}
+\begin{exercises}
+  \exercise ...            % each exercise runs until the next \exercise
+  \exercise[fixed] ...     % stays in its place
+  \exercise[follow] ...    % moves together with the previous one
+\end{exercises}
+\end{code}
+
+Limitations:
+\begin{itemize}[nosep]
+\item a question tied with \key{follow} forms a block with the previous one;
+  \key{fixed} keeps the position among blocks, so letters after a block of two
+  move down by one;
+\item shuffled questions must not refer to each other by letter;
+\item inside \env{exercises}, \cs{exercise} must not be inside a
+  \env{minipage}; keep the bonus exercise outside the environment;
+\item \cs{verb} cannot be used inside \env{parts}.
+\end{itemize}
+
+\subsection{Several copies}\label{sec:copies}
+
+\cs{copies}\oarg{keys}\marg{n}\marg{code} prints $n$ copies of a test, normally
+stored in a macro. Each copy has its own seed: with \opt{seed=101} the copies
+use 101, 102, 103, \ldots{} A copy therefore does not depend on the others:
+adding copies, or changing the number of copies, does not alter the ones
+already printed. Every copy ends its page: no \cs{newpage} is needed.
+
+\begin{code}
+\newcommand{\verifica}{%
+  \testheader[date=20/03/2026, title={Logaritmi}]
+  ...
+  \vfill
+  \finalscore}
+
+\copies[seed=101]{7}{\verifica}          % seven copies
+\copies[seed=101, only=3]{7}{\verifica}  % reprint copy 3 alone
+\end{code}
+
+\begin{keys}
+\key{seed} & document seed & Seed of the first copy. \opt{0} = different copies at
+  every compilation.\\
+\key{only} & all & Print only these copies, e.g.\ \opt{only=3} or
+  \verb|only={2,5}|. They keep their number and content.\\
+any other key & --- & All the keys of \cs{testsetup}, valid for these copies only,
+  e.g.\ \opt{reduced} or \opt{dsa=rid}.\\
+\end{keys}
+
+\key{showversion} prints the copy number, which is also the \texttt{versione}
+column of the answer key. A second \cs{copies} in the same document continues the
+numbering, so that every copy has its own line in the key.
+
+\paragraph{Teacher and reduced versions.} The simplest way is a second document of
+two or three lines, which adds an option and reads the test. The seeds are the
+same, so the copies match. If the test is \texttt{verifica.tex}:
+
+\begin{code}
+% verifica-docente.tex
+\PassOptionsToPackage{answers}{fancytests}
+\input{verifica}
+
+% verifica-DSA.tex
+\PassOptionsToPackage{reduced}{fancytests}
+\AddToHook{begindocument/before}{\testsetup{dsa=rid}}
+\input{verifica}
+\end{code}
+
+\note{\cs{Repeat}\marg{n}\marg{code} and \cs{setseed} before each copy still work and
+give the same copies as before. For new tests prefer \cs{copies}: consecutive seeds
+given to \cs{setseed} produce similar random sequences, so some questions come out
+with the same numbers and the same order of options in almost all neighbouring
+copies. \cs{copies} mixes the seed first, which removes the problem; for this reason
+copy 2 of \opt{seed=101} differs from \texttt{\textbackslash setseed\{102\}}.}
+
+%% ===========================================================================
+\section{Graphs}
+%% ===========================================================================
+
+The \env{ftplot}\oarg{axis options} environment draws a function graph with
+the standard style \opt{ft}: centred axes, major and minor grid, thick black
+curves. Successive curves change style (solid, dashed, grey, dotted) so they
+can be told apart in black-and-white photocopies.
+
+\cs{fplot}\oarg{options}\marg{expression}\oarg{legend} adds a curve; the
+options are those of \cs{addplot} (\opt{domain}, \opt{samples}, \opt{dashed},
+\ldots). Any \textsf{pgfplots} option can be passed to \env{ftplot}.
+
+\begin{example}
+\begin{center}
+\begin{ftplot}[xmin=-4.9, xmax=5.1, ymin=-4.9, ymax=5.1, width=7cm, height=7cm]
+  \fplot[domain=-5:5]{e^x - 1}[A]
+  \fplot[domain=1.001:5]{-ln(x - 1)}[B]
+  \fplot[domain=-0.999:5]{ln(x + 1)}[C]
+  \fplot[domain=-5:-0.001]{ln(-x)}[D]
+\end{ftplot}
+\end{center}
+\end{example}
+
+The style can also be used in an ordinary \env{axis}:
+\verb|\begin{axis}[ft, xmode=log]|. The default number of samples is $80$;
+increase it with \opt{samples=150} for curves with sharp bends.
+
+%% ===========================================================================
+\section{Physics diagrams}
+%% ===========================================================================
+
+TikZ styles for physics diagrams:
+
+\begin{keys}
+\key{force} & --- & Thick arrow in the subject colour.\\
+\key{velocity} & --- & Thick black arrow with an open head.\\
+\key{vector} & --- & Generic black arrow.\\
+\key{axis arrow} & --- & Thin arrow for axes.\\
+\key{dimension} & --- & Two-headed arrow for lengths.\\
+\key{body} & --- & Outlined white body (for nodes and shapes).\\
+\key{surface} & --- & Line with hatching along its right-hand side: below it when
+  drawn from left to right. It extends a little (1.3\,mm) beyond both ends.
+  For floors, slopes, curved tracks; draw in the
+  opposite direction for ceilings.\\
+\key{ground} & --- & Hatched fill for areas, e.g.\ walls.\\
+\key{dither} & \opt{.75mm} & Dotted fill for liquids and other fillings. The value is
+  the distance between dots: smaller is darker. It photocopies better than a
+  solid grey.\\
+\key{spring} & --- & Spring (coil).\\
+\key{continue}, \key{startcontinue}, \key{endcontinue} & \opt{.75em} &
+  Dotted continuation at both ends, at the start, at the end of a curve.\\
+\end{keys}
+
+\begin{example}
+\begin{center}
+\begin{tikzpicture}
+  \draw[thick] (0,0) -- (4,0) -- (4,2) -- cycle;
+  \draw[surface] (0,0) -- (4,0);
+  \node[body, minimum size=6mm, rotate=26.57] (b) at (2.2,1.45) {};
+  \draw[force] (b.center) -- ++(0,-1.1) node[right] {$m\vb{g}$};
+  \draw[velocity] (b.north) -- ++(-0.9,-0.45) node[above] {$\vb{v}$};
+  \draw[dimension] (0,-.45) -- node[below] {$L$} (4,-.45);
+  \draw[spring] (5,0) -- (5,2);
+  \fill[dither] (9,0) rectangle (10.4,1.2);
+  \draw[thick] (9,1.7) -- (9,0) -- (10.4,0) -- (10.4,1.7) (9,1.2) -- (10.4,1.2);
+  \draw[thick, continue, domain=-1:1, samples=40] plot ({\x+7}, {\x*\x});
+\end{tikzpicture}
+\end{center}
+\end{example}
+
+%% ===========================================================================
+\section{Mathematics, units, text}
+%% ===========================================================================
+
+\begin{cmds}
+\cs{spN}, \cs{spZ}, \cs{spQ}, \cs{spR}\oarg{exp}, \cs{spC}\oarg{exp} &
+  $\spN, \spZ, \spQ, \spR, \spR[2], \spC$\\
+\cs{Dom}, \cs{Ima}, \cs{Sign} & $\Dom f$, $\Ima f$, $\Sign x$\\
+\cs{sen}, \cs{tg}, \cs{arcsen}, \cs{arctg} & $\sen x$, $\tg x$, $\arcsen x$,
+  $\arctg x$\\
+\cs{abs}\marg{x}, \cs{norm}\marg{x} & $\abs{x}$, $\norm{x}$\\
+\cs{eqdef}, \cs{eqq} & $\eqdef$, $\eqq$\\
+\cs{lesq}, \cs{gesq} & $\lesq$, $\gesq$\\
+\cs{vb}\marg{F}, \cs{vect}\marg{AB} & $\vb{F}$, $\vect{AB}$\\
+\cs{compacteq}, \cs{quitecompacteq}, \cs{notsocompacteq} & Reduce the space
+  around the next displayed equations (3, 6, 9\,pt).\\
+\cs{unm}\marg{u}, \cs{sunm}\oarg{exp}\marg{u}\marg{v} & Light units:
+  $3\unm{kg}$, $9.8\sunm[2]{m}{s}$. For full units use \textsf{siunitx}:
+  \cs{qty}\verb|{340}{m/s}| gives \qty{340}{m/s}.\\
+\midrule
+\cs{tbf}, \cs{tit}, \cs{tbfit}, \cs{trm} & Bold, italic, bold italic, roman.\\
+\cs{red}, \cs{blue}, \cs{bred}, \cs{bblue} & Old names, kept for existing tests:
+  \red{subject colour}, \bred{subject colour, bold}.\\
+\cs{hlc}\oarg{colour}\marg{text}, \cs{highlight}\marg{text} & \hlc{grey
+  background}, \highlight{subject colour}.\\
+\cs{dotline}\marg{length} & A dotted line to fill in: \dotline{6em}\\
+\end{cmds}
+
+Colours: a test uses a single colour besides black and grey,
+\textcolor{MathsBlue}{\texttt{MathsBlue}} in maths and
+\textcolor{PhysicsGreen}{\texttt{PhysicsGreen}} in physics. In your own drawings
+write \texttt{SubjectColor}, which is the colour of the current subject.
+
+%% ===========================================================================
+\section{A complete test}
+%% ===========================================================================
+
+A short but complete template. For full-length tests see the files
+\texttt{01-verifica-matematica} and \texttt{02-verifica-fisica} in the
+\texttt{examples} folder.
+
+\begin{code}
+\documentclass[10pt]{article}
+\usepackage{fancytests}          % answers: teacher copy; reduced: DSA version
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand*\familydefault{\sfdefault}
+\geometry{a4paper, top=15mm, bottom=17mm, left=17.5mm, right=17.5mm}
+\linespread{1.25}
+
+\testsetup{class=4M, dsa=none, style=compact, labels=boxed, mcq=band,
+  showversion, footer, diff-marks=teacher}
+
+\newcommand{\verifica}{%
+  \testheader[date=20/03/2026, title={Logaritmi}]
+
+  \exercise Risolvi le seguenti equazioni.
+  \begin{parts}[cols=2, shuffle]
+    \itemx[pts=1] $3^x - 2^x = 0$
+      \begin{solution} $\left(\frac32\right)^x = 1$, $x = 0$. \end{solution}
+    \itemx[pts=1] $\log_2(x) + \log_2(x - 2) = 3$
+      \begin{solution} $x^2 - 2x - 8 = 0$ con $x > 2$: $x = 4$. \end{solution}
+    \itemx[pts=1, noreduced, diff=2] $4^x - 2^x = 2$
+      \begin{solution} $2^x = 2$, $x = 1$. \end{solution}
+    \itemx[pts=1, noreduced] $2^x + 2 = 0$
+      \begin{solution} Impossibile: $2^x > 0$. \end{solution}
+  \end{parts}
+
+  \exercise Rispondi e riporta le lettere nella tabella.
+  \begin{parts}
+    \itemx[pts=1, figure={%
+        \begin{ftplot}[width=\linewidth, height=4cm,
+                       xmin=-2.9, xmax=3.9, ymin=-0.9, ymax=4.4]
+          \fplot[domain=-2.9:3.9]{2^(-x)}
+        \end{ftplot}}]
+      Quale funzione è rappresentata in figura?
+      \begin{choices}
+        \correct $2^{-x}$ \choice $2^x$ \choice $-2^x$
+        \choice[fixed] Nessuna delle precedenti
+      \end{choices}
+  \end{parts}
+
+  \vfill
+  \answergrid
+  \finalscore}
+
+\begin{document}
+\copies[seed=101]{4}{\verifica}
+\end{document}
+\end{code}
+
+\end{document}
