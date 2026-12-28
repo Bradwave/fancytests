@@ -23,6 +23,7 @@ version may change existing commands; minor versions only add features.
   and six graphs compiles in less than half the time. `\testsetup{reuse=false}`
   switches this off.
 - `\itemx[motivation=n]` on an open question leaves space for the answer.
+- `AI-GUIDE.md`, a guide that lets AI assistants write tests with the package.
 - Complete maths and physics tests in `examples/`, with teacher copies.
 
 ### Changed

@@ -6,7 +6,13 @@ automatic score totals, shuffled multiple-choice questions with an exported
 answer key, reproducible variants, reduced versions and teacher copies — from
 a single source file.
 
-Every command uses the same `key=value` syntax.
+> **Made by a teacher, used by a teacher, every day.** `fancytests` is written by
+> a maths and physics teacher for real classes. Its features come from real
+> needs: different copies for neighbouring desks, a reduced version for students
+> with DSA, a teacher copy with solutions, less time spent on marking.
+
+Every command uses the same `key=value` syntax, easy to remember for you and easy
+to write for an [AI assistant](#write-a-test-with-an-ai-assistant).
 
 **Manual:** [`docs/fancytests-doc.pdf`](docs/fancytests-doc.pdf) · **Repository:** <https://github.com/Bradwave/fancytests>
 
@@ -78,6 +84,35 @@ lines that read the test and add an option.
 To compile an example locally, run `latexmk -pdf` inside `examples/` (the
 included `.latexmkrc` finds `fancytests.sty` in the parent folder) or copy
 `fancytests.sty` next to it.
+
+## Write a test with an AI assistant
+
+This is how the author usually works: a conversation, in plain words. You
+describe the test, the assistant writes it, you look at the PDF and ask for
+changes, as you would with a colleague.
+
+> *Write a one-hour physics test for 3G on Newton's laws: 4 quizzes, one with a
+> figure, and 2 problems, 18 points in total.*
+>
+> *The second problem is too hard. And make a reduced version for DSA.*
+>
+> *Good. Now seven copies, and the teacher copy with solutions.*
+
+[`AI-GUIDE.md`](AI-GUIDE.md) teaches the package to the assistant: template,
+commands, figures, random numbers and common mistakes.
+
+- **Assistants that work on files** (Claude Code and similar): open them in a copy
+  of this repository, or give them its address. They can also compile the test and
+  check the pages.
+- **Chats** (Claude, ChatGPT, Gemini, …): start with *“Read this guide and use only
+  the commands it describes”*, attaching the file or pasting its link:
+  `https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md`. Then
+  compile the answer yourself, for example on Overleaf.
+
+The package helps you check the result: the teacher copy shows every answer and
+solution, and the log warns about quizzes with no correct option or with two
+equal ones. Assistants do make mistakes, so always solve the test yourself before
+giving it to students, and never share students' personal data.
 
 ## Main features
 
