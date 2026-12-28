@@ -11,6 +11,8 @@ options and answers for the same seed. Check only these points:
 - **Keys given to `\testheader`** (`answers`, `labels`, `reduced`, `decimal`,
   `mcq`, …) now hold for the whole test and only for it. If you relied on a key
   also affecting the following tests, move it to `\testsetup`.
+- **Colours.** `force`, `velocity`, `\red` and `\blue` no longer print in red and
+  blue: a test uses only the subject colour, black and greys.
 - **Diagrams.** `ground` is hatched instead of solid grey and `body` is white. For
   the old look: `\tikzset{ground/.style={fill=black!12}, body/.append style={fill=black!6}}`.
 - **`seed=0`** in `\testsetup` now really means a different seed every time.

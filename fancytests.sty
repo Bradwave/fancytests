@@ -114,6 +114,7 @@
 
 \definecolor{MathsBlue}{HTML}{3F80EA}
 \definecolor{PhysicsGreen}{HTML}{1D883C}
+% tavolozza non usata dal pacchetto: solo per i documenti che la richiamano
 \definecolor{FriendlyOrange}{HTML}{FD8B28}
 \definecolor{FriendlyBlue}{HTML}{1484E6}
 \definecolor{FriendlyGreen}{HTML}{60EAA8}
@@ -128,10 +129,11 @@
 \newcommand*{\tit}[1]{\textit{#1}}
 \newcommand*{\tbfit}[1]{\textbf{\textit{#1}}}
 \newcommand*{\trm}[1]{\textrm{#1}}
-\newcommand*{\red}[1]{\textcolor{FriendlyRed}{#1}}
-\newcommand*{\bred}[1]{\textcolor{FriendlyRed}{\textbf{#1}}}
-\newcommand*{\blue}[1]{\textcolor{FriendlyDenim}{#1}}
-\newcommand*{\bblue}[1]{\textcolor{FriendlyDenim}{\textbf{#1}}}
+% nomi storici: stampano nel colore della materia, l'unico colore delle verifiche
+\newcommand*{\red}[1]{\textcolor{SubjectColor}{#1}}
+\newcommand*{\bred}[1]{\textcolor{SubjectColor}{\textbf{#1}}}
+\newcommand*{\blue}[1]{\textcolor{SubjectColor}{#1}}
+\newcommand*{\bblue}[1]{\textcolor{SubjectColor}{\textbf{#1}}}
 \newcommand*{\hlc}[2][black!5]{\colorbox{#1}{#2}}
 \newcommand*{\highlight}[1]{\colorbox{SubjectColor!15}{#1}}
 
@@ -2676,8 +2678,8 @@
 
 % --- 10.2 Diagrammi di fisica (TikZ) -----------------------------------------
 \tikzset{
-  force/.style     ={-{Stealth[length=2.5mm]}, very thick, FriendlyRed},
-  velocity/.style  ={-{Stealth[length=2.5mm]}, very thick, FriendlyDenim},
+  force/.style     ={-{Stealth[length=2.5mm]}, very thick, SubjectColor},
+  velocity/.style  ={-{Triangle[open, length=2.6mm, width=2.2mm, line width=.7pt]}, very thick},
   vector/.style    ={-{Stealth[length=2mm]}, thick},
   axis arrow/.style={-{Stealth[length=1.6mm]}},
   dimension/.style ={{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}, thin},

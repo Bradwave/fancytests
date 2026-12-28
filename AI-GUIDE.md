@@ -157,6 +157,9 @@ $2^4 = 4^2$ would give two equal options.
 - TikZ styles: `force`, `velocity`, `vector`, `axis arrow`, `dimension` (lengths),
   `body` (blocks), `spring`, `surface` (line with hatching below it when drawn from
   left to right), `ground` (hatched fill), `dither` (dotted fill, for liquids).
+- Colours: only black, greys and `SubjectColor` (blue in maths, green in physics, set
+  by `subject`). Never use `red`, `blue`, `green` or other colours. Tell several
+  curves apart with `solid`, `dashed`, `dotted`.
 - Do not use solid grey fills.
 
 ## Notation

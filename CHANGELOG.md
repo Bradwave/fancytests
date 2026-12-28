@@ -32,6 +32,9 @@ version may change existing commands; minor versions only add features.
 - Diagrams: no more solid grey. `ground` is a hatched fill and `body` is white;
   the new style `surface` draws a line with hatching along it, also on curves,
   and `dither` is a dotted fill for liquids and other fillings.
+- One colour per test: blue in maths, green in physics, plus black and greys.
+  `force` takes the subject colour, `velocity` is black with an open head, and
+  `\red`, `\blue`, `\bred`, `\bblue` print in the subject colour.
 
 ### Fixed
 - `\testheader` keys now hold for the whole test and only for that test. Before,

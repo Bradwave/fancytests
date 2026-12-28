@@ -1075,8 +1075,8 @@ increase it with \opt{samples=150} for curves with sharp bends.
 TikZ styles for physics diagrams:
 
 \begin{keys}
-\key{force} & --- & Thick red arrow.\\
-\key{velocity} & --- & Thick blue arrow.\\
+\key{force} & --- & Thick arrow in the subject colour.\\
+\key{velocity} & --- & Thick black arrow with an open head.\\
 \key{vector} & --- & Generic black arrow.\\
 \key{axis arrow} & --- & Thin arrow for axes.\\
 \key{dimension} & --- & Two-headed arrow for lengths.\\
@@ -1131,24 +1131,17 @@ TikZ styles for physics diagrams:
   \cs{qty}\verb|{340}{m/s}| gives \qty{340}{m/s}.\\
 \midrule
 \cs{tbf}, \cs{tit}, \cs{tbfit}, \cs{trm} & Bold, italic, bold italic, roman.\\
-\cs{red}, \cs{bred}, \cs{blue}, \cs{bblue} & \red{red}, \bred{bold red},
-  \blue{blue}, \bblue{bold blue}.\\
+\cs{red}, \cs{blue}, \cs{bred}, \cs{bblue} & Old names, kept for existing tests:
+  \red{subject colour}, \bred{subject colour, bold}.\\
 \cs{hlc}\oarg{colour}\marg{text}, \cs{highlight}\marg{text} & \hlc{grey
   background}, \highlight{subject colour}.\\
 \cs{dotline}\marg{length} & A dotted line to fill in: \dotline{6em}\\
 \end{cmds}
 
-Colours: \textcolor{MathsBlue}{\texttt{MathsBlue}},
-\textcolor{PhysicsGreen}{\texttt{PhysicsGreen}}, \texttt{SubjectColor} (the
-colour of the current subject) and the colour-blind friendly palette
-\textcolor{FriendlyRed}{\texttt{FriendlyRed}},
-\textcolor{FriendlyOrange}{\texttt{FriendlyOrange}},
-\textcolor{FriendlyYellow}{\texttt{FriendlyYellow}},
-\textcolor{FriendlyGreen}{\texttt{FriendlyGreen}},
-\textcolor{FriendlyForest}{\texttt{FriendlyForest}},
-\textcolor{FriendlyBlue}{\texttt{FriendlyBlue}},
-\textcolor{FriendlyDenim}{\texttt{FriendlyDenim}},
-\textcolor{FriendlyMidnight}{\texttt{FriendlyMidnight}}.
+Colours: a test uses a single colour besides black and grey,
+\textcolor{MathsBlue}{\texttt{MathsBlue}} in maths and
+\textcolor{PhysicsGreen}{\texttt{PhysicsGreen}} in physics. In your own drawings
+write \texttt{SubjectColor}, which is the colour of the current subject.
 
 %% ===========================================================================
 \section{A complete test}
