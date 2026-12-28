@@ -2678,6 +2678,10 @@
   surface/.style   ={draw, thick, postaction={draw, line width=.4pt, black!80, solid,
                      decorate, decoration={border, angle=-135, amplitude=2.4mm,
                      segment length=1.3mm, pre=moveto, pre length=1mm}}},
+  % retino a punti, per liquidi e altri riempimenti; il valore e' la distanza
+  % tra i punti: piu' piccola = piu' scuro
+  dither/.style    ={pattern={Dots[angle=45, distance=#1, radius=.17mm]}, pattern color=black},
+  dither/.default  =.75mm,
   % area tratteggiata, per muri e fasce di terreno
   ground/.style    ={draw=none, pattern={Lines[angle=45, distance=.92mm, line width=.4pt]},
                      pattern color=black!80},

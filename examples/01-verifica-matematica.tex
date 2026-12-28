@@ -158,7 +158,9 @@ dove $\tau$ è una costante che dipende dalla tazza. Dopo 10 minuti il caffè si
   \begin{tikzpicture}[scale=.8]
     \draw[surface] (-1.6,0) -- (1.9,0);
     \draw[body] (-.9,1.5) -- (-.7,0) -- (.7,0) -- (.9,1.5) -- cycle;
-    \fill[black!45] (-.86,1.2) -- (-.7,0) -- (.7,0) -- (.86,1.2) -- cycle;
+    \fill[dither] (-.86,1.2) -- (-.7,0) -- (.7,0) -- (.86,1.2) -- cycle;   % retino a punti
+    \draw[thin] (-.86,1.2) -- (.86,1.2);
+    \draw[thick] (-.9,1.5) -- (-.7,0) -- (.7,0) -- (.9,1.5);
     \draw[thick] (.86,1.2) to[out=0, in=0, looseness=2.2] (.75,.4);
     \foreach \x in {-.4,0,.4}
       \draw[black!50] (\x,1.65) to[out=60, in=240] ++(.1,.35) to[out=120, in=300] ++(-.1,.35);

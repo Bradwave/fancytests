@@ -27,7 +27,8 @@ version may change existing commands; minor versions only add features.
 
 ### Changed
 - Diagrams: no more solid grey. `ground` is a hatched fill and `body` is white;
-  the new style `surface` draws a line with hatching along it, also on curves.
+  the new style `surface` draws a line with hatching along it, also on curves,
+  and `dither` is a dotted fill for liquids and other fillings.
 
 ### Fixed
 - `\testheader` keys now hold for the whole test and only for that test. Before,
