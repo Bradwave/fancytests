@@ -1,10 +1,23 @@
 # Migrating to 2.0.0
 
 Version 2.0.0 removes the `legacy` option, which loaded the commands of
-`fancylessons` (the author's earlier package). Nothing else changes: if your
-tests do not use `\usepackage[legacy]{fancytests}`, you can update safely.
+`fancylessons` (the author's earlier package). If your tests do not use
+`\usepackage[legacy]{fancytests}`, they still compile, with the same questions,
+options and answers for the same seed. Check only these points:
 
-## Keeping an old test as it is
+- **Page breaks.** An exercise starts on a new page when fewer than four lines
+  are left, and with `\vfill\finalscore` the score box of the last exercise is
+  next to the exercise instead of at the bottom of the page.
+- **Keys given to `\testheader`** (`answers`, `labels`, `reduced`, `decimal`,
+  `mcq`, …) now hold for the whole test and only for it. If you relied on a key
+  also affecting the following tests, move it to `\testsetup`.
+- **`seed=0`** in `\testsetup` now really means a different seed every time.
+- **`\itemx[motivation=n]`** on a question without `choices`, ignored before, now
+  leaves the space.
+
+For tests already given, it is safer to keep the version they were printed with.
+
+## Keeping a test that uses `legacy`
 
 Use version 1.3.0, the last one with the `legacy` option:
 

@@ -1,121 +1,196 @@
 \documentclass[10pt]{article}
 
-%% Esempio 1 - Verifica di matematica (intestazione completa).
-%% Mostra: quesiti su piu' colonne, grafici, risposta multipla con varianti,
-%% punteggi imposti, diagrammi di fisica, esercizio bonus, voto finale.
-%% Opzioni utili:  answers (copia docente), nofigures (bozza veloce),
-%%                 cache (figure in cache, serve shell-escape: attivo su Overleaf),
-%%                 seed=<n>.
-\usepackage[seed=2026]{fancytests}
+%% Esempio 1 - Verifica completa di matematica (classe quarta, 2 ore).
+%% Mostra: quesiti su due colonne, quiz con figura accanto, tabella delle
+%% risposte da compilare, numeri diversi in ogni copia, problema con disegno,
+%% esercizio bonus, soluzioni dentro i quesiti, pie' di pagina, piu' copie.
+%%
+%% Versioni dello stesso file (due righe ciascuna):
+%%   01-verifica-matematica-docente.tex   risposte, soluzioni e difficolta'
+%%   01-verifica-matematica-DSA.tex       versione ridotta (senza i noreduced)
+\usepackage{fancytests}
 \usepackage{lmodern}
 \renewcommand*\familydefault{\sfdefault}
 \usepackage[T1]{fontenc}
 
-\geometry{a4paper, top=15mm, bottom=15mm, left=17.5mm, right=17.5mm}
+\geometry{a4paper, top=15mm, bottom=17mm, left=17.5mm, right=17.5mm}
 \linespread{1.25}
 
-% impostazioni comuni a tutte le verifiche della classe
-\testsetup{class=4M, dsa=none}
+\testsetup{class=4M, dsa=none, style=compact, labels=boxed, mcq=band,
+  footer, showversion,       % nome, copia e pagina in fondo a ogni foglio
+  diff-marks=teacher,        % difficolta' visibile solo nella copia docente
+  solutions=first}           % soluzioni stampate una volta sola
+
+% grafici per i quiz
+\pgfplotsset{quiz/.style={width=6.1cm, height=4.7cm, legend style={font=\scriptsize},
+  tick label style={font=\scriptsize}}}
 
 \begin{document}
 
-\testheader[date=20/03/2026, title={Logaritmo, equazioni esponenziali e logaritmiche}]
+% Una copia della verifica. \copies, in fondo al file, la ripete.
+\newcommand{\verifica}{%
 
-\exercise Risolvi le seguenti equazioni esponenziali e logaritmiche.
+\testheader[date=20/03/2026, title={Esponenziali e logaritmi}]
 
-% quesiti su due colonne; noreduced = omesso con \testsetup{reduced}
-\begin{parts}[cols=2]
-  \itemx[pts=1] $3^x - 2^x = 0$
-  \itemx[pts=1] $\log_{10}(2x - 1) + \log_{10}(x) = 1$
-  \itemx[pts=1] $3 \log_5(x - 2) = -3$
-  \itemx[pts=1] $e^{2x} - e^{x + 1} = 0$
-  \itemx[pts=1, noreduced] $2^x + 2 = 0$
-  \itemx[pts=1, noreduced] $5 \cdot 2^x - 12 = 2^x$
+%% =========================================================================
+\exercise Risolvi le seguenti equazioni e disequazioni.
+
+\begin{parts}[cols=2, stretch=1.5]
+  \itemx[pts=1] $4^x - 5 \cdot 2^x + 4 = 0$
+    \begin{solution} $t = 2^x$: $t^2 - 5t + 4 = 0$, $t = 1 \lor t = 4$. $x = 0 \lor x = 2$.\end{solution}
+  \itemx[pts=1] $\log_2(x + 1) + \log_2(x - 1) = 3$
+    \begin{solution} C.E.: $x > 1$. $x^2 - 1 = 8$, $x = \pm 3$. Soluzione: $x = 3$.\end{solution}
+  \itemx[pts=1] $3^{x + 1} + 3^{x - 1} = 10$
+    \begin{solution} $3^x \left(3 + \frac{1}{3}\right) = 10$, $3^x = 3$. $x = 1$.\end{solution}
+  \itemx[pts=1, diff=2, noreduced] $\left(\dfrac{1}{2}\right)^{x^2 - 3x} \geq \dfrac{1}{16}$
+    \begin{solution} Base minore di $1$: $x^2 - 3x \leq 4$. $-1 \leq x \leq 4$.\end{solution}
+  \itemx[pts=1, diff=2] $\log_{\frac{1}{2}}(x - 1) > -2$
+    \begin{solution} $0 < x - 1 < 4$. $1 < x < 5$.\end{solution}
+  \itemx[pts=1, diff=3, noreduced] $\ln^2 x - \ln x \leq 2$
+    \begin{solution} $-1 \leq \ln x \leq 2$. $\frac{1}{e} \leq x \leq e^2$.\end{solution}
 \end{parts}
 
-\exercise Rispondi ai seguenti quesiti. Puoi motivare le risposte se lo desideri.
+%% =========================================================================
+\exercise Rispondi ai seguenti quesiti e riporta le lettere nella tabella in fondo alla verifica.
 
+% figure={...}: la figura sta a sinistra del suo quesito
+\begin{parts}
+  \itemx[pts=0.5, diff=1, figure={%
+      \begin{ftplot}[quiz, xmin=-4.9, xmax=3.9, ymin=-3.4, ymax=3.4]
+        \fplot[domain=-4.9:2.5]{2^x - 2}[$f(x)$]
+        \draw[dashed, thin] (-4.9,-2) -- (3.9,-2);
+      \end{ftplot}}]
+    Quale può essere l'espressione della funzione $f(x)$ rappresentata in figura?
+    \begin{choices}
+      \correct $f(x) = 2^x - 2$
+      \choice $f(x) = 2^{x - 2}$
+      \choice $f(x) = 2^{-x} - 2$
+      \choice $f(x) = 2^x + 2$
+    \end{choices}
+    \begin{solution} Asintoto $y = -2$, funzione crescente, $f(1) = 0$.\end{solution}
+
+  \itemx[pts=0.5, diff=2, figure={%
+      \begin{ftplot}[quiz, xmin=-3.9, xmax=4.9, ymin=-3.4, ymax=3.4, legend pos=south east]
+        \fplot[domain=-2.98:4.9, samples=150]{ln(x + 3)/ln(2) - 1}[$g(x)$]
+        \draw[dashed, thin] (-3,-3.4) -- (-3,3.4);
+      \end{ftplot}}]
+    Con $g(x)$ in figura, per quali valori di $x$ si ha $g(x) \leq 0$?
+    \begin{choices}
+      \correct $-3 < x \leq -1$
+      \choice $x \leq -1$
+      \choice $x \geq -1$
+      \choice $-3 \leq x \leq -1$
+    \end{choices}
+    \begin{solution} In $x = -3$ c'è un asintoto verticale: la funzione non è definita.\end{solution}
+
+  % \randint[n]: numero diverso in ogni copia, riutilizzato nelle opzioni
+  \itemx[pts=0.5, diff=2] Se $\log_2 a = \randint[n]{4}{7}$, quanto vale $\log_2 (8a^2)$?
+    \begin{choices}
+      \correct $\inteval{3 + 2*\useval{n}}$
+      \choice  $\inteval{8 + 2*\useval{n}}$
+      \choice  $\inteval{6*\useval{n}}$
+      \choice  $\inteval{3 + \useval{n}*\useval{n}}$
+    \end{choices}
+    \begin{solution} $\log_2 8 + 2 \log_2 a = 3 + 2 \cdot \useval{n}$.\end{solution}
+
+  \itemx[pts=0.5, diff=2] Qual è il dominio della funzione $f(x) = \sqrt{\ln x}$?
+    \begin{choices}
+      \correct $[1, +\infty)$
+      \choice $(1, +\infty)$
+      \choice $(0, +\infty)$
+      \choice $[0, +\infty)$
+    \end{choices}
+    \begin{solution} Servono $x > 0$ e $\ln x \geq 0$, cioè $x \geq 1$.\end{solution}
+
+  \itemx[pts=0.5, diff=2, figure={%
+      \begin{ftplot}[quiz, xmin=-3.9, xmax=4.9, ymin=-1.4, ymax=7.4,
+                     legend style={at={(0.45,0.97)}, anchor=north}]
+        \fplot[domain=-3.9:2.88]{2^x}[$f(x)$]
+        \fplot[domain=-3.9:4.4]{3 - x}[$g(x)$]
+      \end{ftplot}}]
+    Utilizzando i grafici in figura, per quali valori di $x$ si ha $2^x \leq 3 - x$?
+    \begin{choices}
+      \correct $x \leq 1$
+      \choice $x \geq 1$
+      \choice $x \leq 2$
+      \choice $0 \leq x \leq 1$
+    \end{choices}
+    \begin{solution} I grafici si incontrano in $(1, 2)$; a sinistra $f$ sta sotto $g$.\end{solution}
+
+  \itemx[pts=0.5, diff=3, noreduced] Per quali valori di $k$ l'equazione $2^{\abs{x}} = k$ ammette due soluzioni reali distinte?
+    \begin{choices}
+      \correct $k > 1$
+      \choice $k > 0$
+      \choice $k \geq 1$
+      \choice[fixed] Nessun valore di $k$   % resta sempre in fondo
+    \end{choices}
+    \begin{solution} $\abs{x} = \log_2 k$ ha due soluzioni solo se $\log_2 k > 0$.\end{solution}
+\end{parts}
+
+%% =========================================================================
+\exercise Rispondi ai seguenti quesiti, motivando le risposte.
+
+\begin{parts}[stretch=1.4]
+  \itemx[pts=1.5, diff=2] Rappresenta nello stesso piano cartesiano i grafici di $f(x) = \abs{\log_2 x}$ e $g(x) = 1$, quindi utilizzali per risolvere la disequazione $f(x) \leq g(x)$. Verifica il risultato per via algebrica.
+    \begin{solution} $-1 \leq \log_2 x \leq 1$: $\frac{1}{2} \leq x \leq 2$.\end{solution}
+  \itemx[pts=1.5, diff=2, figure={%
+      \begin{ftplot}[quiz, xmin=-2.4, xmax=5.4, ymin=-0.9, ymax=5.4, legend pos=north east]
+        \fplot[domain=-1.2:5.4]{2*2^(-x) + 1}[$h(x)$]
+        \draw[dashed, thin] (-2.4,1) -- (5.4,1);
+        \fill (0,3) circle[radius=2pt];
+      \end{ftplot}}]
+    La funzione in figura ha equazione $h(x) = a \cdot 2^{-x} + b$ e asintoto $y = 1$. Determina $a$ e $b$, quindi risolvi la disequazione $h(x) < 2$.
+    \begin{solution} $b = 1$; $h(0) = a + b = 3$, quindi $a = 2$. $2 \cdot 2^{-x} + 1 < 2 \iff 2^{-x} < 2^{-1} \iff x > 1$.\end{solution}
+  \itemx[pts=1.5, diff=3, noreduced] Determina per quali valori del parametro $k \in \spR$ l'equazione $4^x - 2^{x + 1} + k = 0$ ammette due soluzioni reali distinte.
+    \begin{solution} Con $t = 2^x > 0$: $t^2 - 2t + k = 0$ deve avere due radici positive distinte. $\Delta > 0$: $k < 1$; somma $2 > 0$; prodotto $k > 0$. Quindi $0 < k < 1$.\end{solution}
+\end{parts}
+
+%% =========================================================================
+\exercise Una tazza di caffè a $\qty{80}{\degreeCelsius}$ viene lasciata in una stanza a $\qty{20}{\degreeCelsius}$. Dopo $t$ minuti la sua temperatura (in $\unit{\degreeCelsius}$) vale
+\[ T(t) = 20 + 60 \cdot 2^{-t/\tau}, \]
+dove $\tau$ è una costante che dipende dalla tazza. Dopo 10 minuti il caffè si trova a $\qty{50}{\degreeCelsius}$.
+
+% per un disegno che riguarda tutti i quesiti: due minipage affiancate
 \medskip
-\begin{minipage}[c]{.39\linewidth}
+\noindent
+\begin{minipage}[c]{.24\linewidth}
   \centering
-  % grafico con lo stile standard (assi, griglia, curve per fotocopia)
-  \begin{ftplot}[xmin=-4.9, xmax=5.1, ymin=-4.9, ymax=5.1]
-    \fplot[domain=-5:5]{e^x - 1}[A]
-    \fplot[domain=1.001:5]{-ln(x - 1)}[B]
-    \fplot[domain=-0.999:5]{ln(x + 1)}[C]
-    \fplot[domain=-5:-0.001]{ln(-x)}[D]
-  \end{ftplot}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{.6\linewidth}
-  \begin{parts}[ragged]
-    \itemx[pts=1] Associa ad ognuna delle seguenti funzioni il proprio grafico.
-      \begin{enumerate}[itemsep=.2em, topsep=2pt, label=\textbf{(\roman*)}]
-        \item $f(x) = e^x - 1$ \dotfill
-        \item $f(x) = \ln(-x)$ \dotfill
-      \end{enumerate}
-    % \pick sceglie una variante; la risposta giusta dipende dalla variante
-    \itemx[pts=1, diff=2] Per quale funzione \pick[dom]{$\Dom f = (1, +\infty)$ \or $\Dom f = (-1, +\infty)$}, $\Ima f = \spR$?
-      \begin{choices}
-        \correct[if={dom=1}] $f(x) = -\ln(x - 1)$
-        \correct[if={dom=2}] $f(x) = -\ln(x + 1)$
-        \choice $f(x) = -e^{x - 1}$
-        \choice $f(x) = e^{x + 1}$
-      \end{choices}
+  \begin{tikzpicture}[scale=.8]
+    \fill[black!12] (-1.6,-.12) rectangle (1.9,0);
+    \draw[thick] (-1.6,0) -- (1.9,0);
+    \draw[body] (-.9,1.5) -- (-.7,0) -- (.7,0) -- (.9,1.5) -- cycle;
+    \fill[black!45] (-.86,1.2) -- (-.7,0) -- (.7,0) -- (.86,1.2) -- cycle;
+    \draw[thick] (.86,1.2) to[out=0, in=0, looseness=2.2] (.75,.4);
+    \foreach \x in {-.4,0,.4}
+      \draw[black!50] (\x,1.65) to[out=60, in=240] ++(.1,.35) to[out=120, in=300] ++(-.1,.35);
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.75\linewidth}
+  \begin{parts}[stretch=1.3]
+    \itemx[pts=1.5] Determina il valore di $\tau$.
+      \begin{solution} $60 \cdot 2^{-10/\tau} = 30$, quindi $\frac{10}{\tau} = 1$ e $\tau = 10$ (minuti).\end{solution}
+    \itemx[pts=1.5, diff=2] Dopo quanto tempo la temperatura del caffè è di $\qty{35}{\degreeCelsius}$?
+      \begin{solution} $2^{-t/10} = \frac{15}{60} = 2^{-2}$: $t = 20$ minuti.\end{solution}
+    \itemx[pts=1.5, diff=3] Il caffè è gradevole tra $\qty{50}{\degreeCelsius}$ e $\qty{65}{\degreeCelsius}$. Per quanti minuti?
+      \begin{solution} $T = 65$: $2^{-t/10} = \frac{3}{4}$, $t = 10 \log_2 \frac{4}{3} \approx 4{,}2$. $T = 50$ per $t = 10$. Circa $5{,}8$ minuti.\end{solution}
   \end{parts}
 \end{minipage}
 
-\begin{parts}
-  \itemx[pts=1] Quale delle seguenti funzioni logaritmiche è rappresentata?
-    \begin{choices}
-      \correct $f(x) = \log_3(x)$
-      \choice $f(x) = \log_2(x)$
-      \choice $f(x) = \ln(x)$
-      \choice[fixed] Nessuna   % resta sempre in fondo
-    \end{choices}
-  \itemx[pts=1] Nel grafico è rappresentata l'equazione del razzo di Tsiolkovsky. Quale delle seguenti affermazioni è corretta?
-    \begin{choices}
-      \choice Per raddoppiare l'incremento di velocità $\Delta v$, occorre raddoppiare la massa iniziale $m_0$.
-      \choice $\Delta v$ cresce in modo lineare al crescere di $m_0$.
-      \correct Se $m_0 = m_f$, allora $\Delta v = 0$.
-      \choice Al decuplicare della massa iniziale, $\Delta v$ cresce di $10 \, \textrm{km/s}$.
-    \end{choices}
-  \itemx[pts=1] Quale deve essere la massa iniziale $m_0$?
-    \begin{choices}
-      \correct Circa $20\,000 \, \textrm{kg}$
-      \choice Circa $10\,000 \, \textrm{kg}$
-      \choice Circa $3\,000 \, \textrm{kg}$
-      \choice Circa $50\,000 \, \textrm{kg}$
-    \end{choices}
-\end{parts}
-
-\exercise L'organo della chiesa parrocchiale è accordato a $\qty{432}{Hz}$.
-\begin{parts}[stretch=1.25]
-  \itemx Qual è la frequenza del La5? E la frequenza del \pick{Re5 \or Fa5}?
-  \itemx Scrivi la definizione algebrica della funzione $f(n)$.
-\end{parts}
-\exercisescore[5]   % punteggio imposto (quesiti senza pts)
-
-\exercise[diff=3] Un blocco di massa $m$ è appoggiato su un piano inclinato.
-
-\begin{center}
-\begin{tikzpicture}
-  \fill[ground] (0,0) -- (4,0) -- (4,2) -- cycle;
-  \draw[thick] (0,0) -- (4,0) -- (4,2) -- cycle;
-  \node[body, minimum size=6mm, rotate=26.57] (b) at (2.2,1.45) {};
-  \draw[force] (b.center) -- ++(0,-1) node[right] {$m\vb{g}$};
-  \draw[spring] (4.6,0) -- (4.6,2);
-\end{tikzpicture}
-\end{center}
-\begin{parts}
-  \itemx[pts=2] Disegna il diagramma di corpo libero.
-\end{parts}
-
-\bonusexercise Determina il tempo di dimezzamento dello Iodio-131.
-\bonusexercisescore[0.5]
+%% =========================================================================
+\bonusexercise Senza usare la calcolatrice, stabilisci quale numero è maggiore tra $\log_2 3$ e $\log_3 5$.
+\bonusexercisescore[1]
 \bonusexercisenote
+\begin{solution}
+Confronto con $\frac{3}{2}$: $3^2 > 2^3$, quindi $\log_2 3 > \frac{3}{2}$; $5^2 < 3^3$, quindi
+$\log_3 5 < \frac{3}{2}$. È maggiore $\log_2 3$.
+\end{solution}
 
 \vfill
-\finalscore   % stili: compact (predefinito), table, formula, minimal
+\answergrid
+\finalscore}
+
+%% Due copie: semi 101 e 102, quindi numeri e ordine delle opzioni diversi.
+%% Per ristampare solo la seconda: \copies[seed=101, only=2]{2}{\verifica}
+\copies[seed=101]{2}{\verifica}
 
 \end{document}

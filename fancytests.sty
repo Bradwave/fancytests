@@ -12,6 +12,7 @@
 %%    units     = true | false     carica siunitx             (true)
 %%    seed      = <intero>         seme casuale; 0 = casuale  (1)
 %%    answers                      copia docente: risposte corrette evidenziate
+%%    reduced                      versione ridotta (DSA): omette i quesiti noreduced
 %%    nofigures                    bozza veloce: TikZ sostituito da riquadri
 %%    cache                        memoize: le figure vengono ricompilate solo
 %%                                 quando cambiano (prima compilazione lenta)
@@ -40,14 +41,15 @@
 \newif\ifft@cache
 \newif\ifft@nofig
 \newif\ifft@answers
+\newif\ifft@reduced
 \def\ft@seed{1}
 \def\ft@subjectopt{math}
 
 \ExplSyntaxOn
 \msg_new:nnn { fancytests } { legacy-removed }
   {
-    The~'legacy'~option~was~removed~in~version~2.0.0.~Use~version~1.3.0~for~
-    old~tests~(tag~v1.3.0~on~GitHub),~or~see~MIGRATION.md.
+    L'opzione~'legacy'~non~esiste~piu'~dalla~versione~2.0.0.~Per~le~vecchie~
+    verifiche~usare~la~1.3.0~(tag~v1.3.0~su~GitHub)~o~vedere~MIGRATION.md.
   }
 \keys_define:nn { fancytests / options }
   {
@@ -56,6 +58,7 @@
     cache     .legacy_if_gset:n = ft@cache ,
     nofigures .legacy_if_gset:n = ft@nofig ,
     answers   .legacy_if_gset:n = ft@answers ,
+    reduced   .legacy_if_gset:n = ft@reduced ,
     % rimossa nella 2.0.0: errore con le istruzioni invece di "unknown key"
     legacy    .code:n = { \msg_error:nn { fancytests } { legacy-removed } } ,
     plots     .default:n = true ,
@@ -63,6 +66,7 @@
     cache     .default:n = true ,
     nofigures .default:n = true ,
     answers   .default:n = true ,
+    reduced   .default:n = true ,
     seed      .tl_gset:N = \ft@seed ,
     subject   .tl_gset:N = \ft@subjectopt ,
   }
@@ -243,6 +247,25 @@
     \bool_if:nT { \g__ft_ex_open_bool && \g__ft_autoclose_bool }
       { \__ft_exscore:n { } }
   }
+% come sopra, ma se appena prima c'e' un \vfill il punteggio va messo sopra
+% il \vfill, vicino all'esercizio, e non in fondo alla pagina
+\skip_new:N \l__ft_fill_skip
+\cs_new_protected:Npn \__ft_autoclose_fill:
+  {
+    \skip_zero:N \l__ft_fill_skip
+    \bool_if:nT { \g__ft_ex_open_bool && \g__ft_autoclose_bool && \mode_if_vertical_p: }
+      {
+        \int_compare:nNnT { \tex_gluestretchorder:D \tex_lastskip:D } > 0
+          { \skip_set:Nn \l__ft_fill_skip { \tex_lastskip:D } }
+      }
+    \int_compare:nNnTF { \tex_gluestretchorder:D \l__ft_fill_skip } > 0
+      {
+        \skip_vertical:n { - \l__ft_fill_skip }
+        \__ft_autoclose:
+        \skip_vertical:N \l__ft_fill_skip
+      }
+      { \__ft_autoclose: }
+  }
 
 \cs_new_protected:Npn \__ft_reset_all:
   {
@@ -280,6 +303,7 @@
 \cs_new_protected:Npn \__ft_formula:
   {
     \__ft_fmt:n { \__ft_max_tl: }
+    \tl_replace_all:Nnn \l__ft_fmt_tl { , } { { , } }   % niente spazio dopo la virgola
     $ \textrm{voto} = \dfrac{\textrm{punti~ottenuti}}{\textrm{punti~massimi}}
       \cdot \fp_eval:n { \g__ft_grademax_tl - \g__ft_grademin_tl } + \g__ft_grademin_tl
       = \dfrac{\hspace{1.5em}}{\l__ft_fmt_tl}
@@ -332,7 +356,7 @@
 
 \NewDocumentCommand \finalscore { O{} }
   {
-    \__ft_autoclose:
+    \__ft_autoclose_fill:
     \tl_set_eq:NN \l__ft_fin_style_tl \g__ft_finstyle_default_tl
     \tl_set:Nn \l__ft_fin_bonus_tl { auto }
     \tl_clear:N \l__ft_fin_max_tl
@@ -388,10 +412,12 @@
 
 \newif\ifft@timing   \ft@timingtrue
 \newif\ifft@showversion
-\newif\ifft@reduced
+\newif\ifft@footer
+\newif\ifft@reuse     \ft@reusetrue
 \def\ft@subject{}\def\ft@class{}\def\ft@date{}\def\ft@title{}
 \def\ft@type{Verifica}\def\ft@dsa{none}\def\ft@recovery{}\def\ft@gradebox{VOTO}
 \def\ft@labels{box}\def\ft@hstyle{full}\def\ft@tbreak{auto}
+\def\ft@diffmode{always}\def\ft@solmode{all}\def\ft@figwidth{.35\linewidth}
 
 \ExplSyntaxOn
 \bool_new:N \g__ft_shuffle_bool \bool_gset_true:N \g__ft_shuffle_bool
@@ -441,6 +467,15 @@
     grid-frame  .choices:nn = { cells , rules , lines }
                   { \tl_gset_eq:NN \g__ft_gridframe_tl \l_keys_choice_tl } ,
     shuffleparts .default:n  = true ,
+    footer      .legacy_if_set:n = ft@footer ,
+    footer      .default:n = true ,
+    reuse       .legacy_if_set:n = ft@reuse ,
+    reuse       .default:n = true ,
+    figwidth    .tl_set:N = \ft@figwidth ,
+    diff-marks  .choices:nn = { always , teacher }
+                  { \tl_set_eq:NN \ft@diffmode \l_keys_choice_tl } ,
+    solutions   .choices:nn = { all , first }
+                  { \tl_set_eq:NN \ft@solmode \l_keys_choice_tl } ,
     seed        .code:n = { \tl_gset:Nn \ft@seed {#1} \setseed {#1} } ,
   }
 
@@ -455,11 +490,120 @@
         { phys }       { \def \ft@subject {Fisica} \xglobal \colorlet{SubjectColor}{PhysicsGreen} }
         { fisica }     { \def \ft@subject {Fisica} \xglobal \colorlet{SubjectColor}{PhysicsGreen} }
       }
-      { \def \ft@subject {#1} }
+      { \tl_set:No \ft@subject {#1} }   % altra materia: colore invariato
   }
 \__ft_set_subject:n { \ft@subjectopt }
 
-\NewDocumentCommand \testsetup { m } { \keys_set:nn { fancytests / test } {#1} }
+% --- impostazioni valide solo per una verifica -------------------------------
+%  Le chiavi date a \testheader valgono fino al \testheader successivo, quelle
+%  date a \copies fino alla fine delle copie. Prima di applicarle si salvano i
+%  valori delle variabili corrispondenti; poi si ripristinano solo quelle.
+%  Tabella: chiavi -> variabile (l = locale, g = globale).
+\prop_new:N \g__ft_keyvar_prop
+\cs_new_protected:Npn \__ft_keyvar:nnn #1#2#3
+  { \clist_map_inline:nn {#2} { \prop_gput:Nnn \g__ft_keyvar_prop {##1} { {#1} {#3} } } }
+\__ft_keyvar:nnn { l } { subject , materia }    { ft@subject }
+\__ft_keyvar:nnn { l } { class , classe }       { ft@class }
+\__ft_keyvar:nnn { l } { date , data }          { ft@date }
+\__ft_keyvar:nnn { l } { title , titolo }       { ft@title }
+\__ft_keyvar:nnn { l } { type , tipo }          { ft@type }
+\__ft_keyvar:nnn { l } { recovery , recupero }  { ft@recovery }
+\__ft_keyvar:nnn { l } { gradebox , voto }      { ft@gradebox }
+\__ft_keyvar:nnn { l } { dsa }                  { ft@dsa }
+\__ft_keyvar:nnn { l } { timing , orari }       { ifft@timing }
+\__ft_keyvar:nnn { l } { showversion }          { ifft@showversion }
+\__ft_keyvar:nnn { l } { answers }              { ifft@answers }
+\__ft_keyvar:nnn { l } { reduced }              { ifft@reduced }
+\__ft_keyvar:nnn { l } { footer }               { ifft@footer }
+\__ft_keyvar:nnn { l } { reuse }                { ifft@reuse }
+\__ft_keyvar:nnn { l } { style }                { ft@hstyle }
+\__ft_keyvar:nnn { l } { titlebreak }           { ft@tbreak }
+\__ft_keyvar:nnn { l } { labels }               { ft@labels }
+\__ft_keyvar:nnn { l } { figwidth }             { ft@figwidth }
+\__ft_keyvar:nnn { l } { diff-marks }           { ft@diffmode }
+\__ft_keyvar:nnn { l } { solutions }            { ft@solmode }
+\__ft_keyvar:nnn { g } { shuffle }              { g__ft_shuffle_bool }
+\__ft_keyvar:nnn { g } { shuffleparts }         { g__ft_shuffleparts_bool }
+\__ft_keyvar:nnn { g } { autoclose }            { g__ft_autoclose_bool }
+\__ft_keyvar:nnn { g } { scores }               { g__ft_scores_bool }
+\__ft_keyvar:nnn { g } { decimal }              { g__ft_decimal_tl }
+\__ft_keyvar:nnn { g } { opacity }              { g__ft_opacity_tl }
+\__ft_keyvar:nnn { g } { grade-min }            { g__ft_grademin_tl }
+\__ft_keyvar:nnn { g } { grade-max }            { g__ft_grademax_tl }
+\__ft_keyvar:nnn { g } { final }                { g__ft_finstyle_default_tl }
+\__ft_keyvar:nnn { g } { mcq }                  { g__ft_mcq_tl }
+\__ft_keyvar:nnn { g } { motivation }           { g__ft_motiv_tl }
+\__ft_keyvar:nnn { g } { motivation-style }     { g__ft_motivstyle_tl }
+\__ft_keyvar:nnn { g } { motivation-mark }      { g__ft_mmark_tl }
+\__ft_keyvar:nnn { g } { margin-mark }          { g__ft_mmarkpos_tl }
+\__ft_keyvar:nnn { g } { grid-frame }           { g__ft_gridframe_tl }
+
+\tl_new:N \l__ft_scope_tl
+\clist_map_inline:nn { header , copies }
+  {
+    \seq_new:c { l__ft_scope_#1_seq }
+    \seq_new:c { g__ft_scope_#1_seq }
+    \bool_new:c { g__ft_scope_#1_color_bool }
+  }
+% esegue #1 {l|g} {variabile} per ogni chiave della lista #2
+\cs_new_protected:Npn \__ft_keyvar_map:nn #1#2
+  { \keyval_parse:nnn { \__ft_keyvar_map:nnn {#1} { } } { \__ft_keyvar_map:nnn {#1} } {#2} }
+\cs_new_protected:Npn \__ft_keyvar_map:nnn #1#2#3
+  { % chiave senza valore: {}{chiave}; chiave con valore: {chiave}{valore}
+    \prop_get:NxNT \g__ft_keyvar_prop { \tl_if_empty:nTF {#2} { \tl_to_str:n {#3} } { \tl_to_str:n {#2} } }
+      \l__ft_scope_tl
+      {
+        \tl_put_left:Nn \l__ft_scope_tl {#1}
+        \tl_use:N \l__ft_scope_tl
+      }
+  }
+\cs_generate_variant:Nn \prop_get:NnNT { Nx }
+\cs_new_protected:Npn \__ft_scope_save:nn #1#2     % ambito, chiavi
+  { \__ft_keyvar_map:nn { \__ft_scope_push:nnn {#1} } {#2} }
+\cs_new_protected:Npn \__ft_scope_push:nnn #1#2#3
+  {
+    \seq_if_in:cnF { #2 __ft_scope_#1_seq } {#3}
+      {
+        \str_if_eq:nnTF {#2} { g }
+          {
+            \seq_gput_right:cn { g__ft_scope_#1_seq } {#3}
+            \cs_gset_eq:cc { ft@saved@#1@#3 } {#3}
+          }
+          {
+            \seq_put_right:cn { l__ft_scope_#1_seq } {#3}
+            \cs_set_eq:cc { ft@saved@#1@#3 } {#3}
+          }
+      }
+    \str_if_eq:nnT {#3} { ft@subject }
+      {
+        \bool_if:cF { g__ft_scope_#1_color_bool }
+          { \xglobal \colorlet { ft@color@#1 } { SubjectColor } }
+        \bool_gset_true:c { g__ft_scope_#1_color_bool }
+      }
+  }
+\cs_new_protected:Npn \__ft_scope_restore:n #1
+  {
+    \seq_map_inline:cn { g__ft_scope_#1_seq } { \cs_gset_eq:cc {##1} { ft@saved@#1@##1 } }
+    \seq_map_inline:cn { l__ft_scope_#1_seq } { \cs_set_eq:cc {##1} { ft@saved@#1@##1 } }
+    \seq_gclear:c { g__ft_scope_#1_seq }
+    \seq_clear:c { l__ft_scope_#1_seq }
+    \bool_if:cT { g__ft_scope_#1_color_bool }
+      { \xglobal \colorlet { SubjectColor } { ft@color@#1 } }
+    \bool_gset_false:c { g__ft_scope_#1_color_bool }
+  }
+% una chiave cambiata con \testsetup dopo l'intestazione vale da li' in poi
+\cs_new_protected:Npn \__ft_scope_drop:nn #1#2
+  {
+    \seq_remove_all:cn { l__ft_scope_header_seq } {#2}
+    \seq_gremove_all:cn { g__ft_scope_header_seq } {#2}
+    \str_if_eq:nnT {#2} { ft@subject } { \bool_gset_false:c { g__ft_scope_header_color_bool } }
+  }
+
+\NewDocumentCommand \testsetup { m }
+  {
+    \keys_set:nn { fancytests / test } {#1}
+    \__ft_keyvar_map:nn { \__ft_scope_drop:nn } {#1}
+  }
 
 % bridge per il codice di impaginazione
 \cs_new:Npn \ft@version { \int_use:N \g__ft_version_int }
@@ -471,25 +615,159 @@
 \tl_new:N \g__ft_mmarkpos_tl     \tl_gset:Nn \g__ft_mmarkpos_tl { side }
 \tl_new:N \g__ft_gridframe_tl    \tl_gset:Nn \g__ft_gridframe_tl { rules }
 \bool_new:N \g__ft_legend_done_bool
+\int_new:N \g__ft_first_int       % prima copia stampata (solutions=first)
 \cs_new_protected:Npn \ft@newtest
   {
     \__ft_autoclose:
     \__ft_reset_all:
     \int_gincr:N \g__ft_version_int
+    \int_compare:nNnT \g__ft_first_int = 0
+      { \int_gset_eq:NN \g__ft_first_int \g__ft_version_int }
     \bool_gset_false:N \g__ft_legend_done_bool
     \setcounter{ftpart}{0}
   }
 \NewDocumentCommand \testheader { O{} }
   {
-    \pagestyle{empty} \thispagestyle{empty}
-    % colore della materia impostata con \testsetup (una materia data solo
-    % all'intestazione precedente non deve restare attiva)
-    \__ft_set_subject:n { \ft@subject }
-    \group_begin:
+    \__ft_autoclose:                       % con le impostazioni della verifica precedente
+    \__ft_scope_restore:n { header }
+    \__ft_scope_save:nn { header } {#1}
     \keys_set:nn { fancytests / test } {#1}
+    \legacy_if:nTF { ft@footer }
+      { \pagestyle{fancytests} \thispagestyle{fancytests} }
+      { \pagestyle{empty} \thispagestyle{empty} }
     \ft@newtest
+    \par \__ft_page_mark:n { \int_use:N \g__ft_version_int }
+    \group_begin:
     \str_if_eq:VnTF \ft@hstyle { compact } { \ft@header@compact } { \ft@header@layout }
     \group_end:
+  }
+
+% --- pie' di pagina facoltativo: \testsetup{footer} ----------------------------
+%  Nome (dalla seconda pagina), tipo, classe, numero della copia (se
+%  showversion) e "pag. x/y" contati per ogni copia. Le pagine di inizio delle
+%  copie sono scritte nel file .aux: serve una seconda compilazione.
+\seq_new:N \g__ft_pages_seq        % {copia}{pagina iniziale}; copia 0 = altro
+\int_new:N \g__ft_lastpage_int
+\NewDocumentCommand \ftcopystart { m m } { \seq_gput_right:Nn \g__ft_pages_seq { {#1} {#2} } }
+\NewDocumentCommand \ftcopyend { m } { \int_gset:Nn \g__ft_lastpage_int {#1} }
+\cs_new_protected:Npn \__ft_page_mark:n #1
+  {
+    \use:x
+      {
+        \tex_write:D \exp_not:N \@auxout
+          { \token_to_str:N \ftcopystart {#1} { \exp_not:N \int_use:N \exp_not:N \c@page } }
+      }
+  }
+\AddToHook { enddocument / afterlastpage }
+  {
+    \iow_now:Nx \@auxout
+      { \token_to_str:N \ftcopyend { \int_eval:n { \c@page - 1 } } }
+  }
+\int_new:N \l__ft_foot_copy_int
+\int_new:N \l__ft_foot_start_int
+\int_new:N \l__ft_foot_next_int
+\dim_new:N \l__ft_foot_dim
+\cs_new_protected:Npn \__ft_footer:
+  {
+    \int_set:Nn \l__ft_foot_copy_int { -1 }
+    \int_set:Nn \l__ft_foot_next_int { \g__ft_lastpage_int + 1 }
+    \seq_map_inline:Nn \g__ft_pages_seq
+      {
+        \int_compare:nNnTF { \use_ii:nn ##1 } > \c@page
+          { \int_set:Nn \l__ft_foot_next_int { \use_ii:nn ##1 } \seq_map_break: }
+          {
+            \int_set:Nn \l__ft_foot_copy_int { \use_i:nn ##1 }
+            \int_set:Nn \l__ft_foot_start_int { \use_ii:nn ##1 }
+          }
+      }
+    % a meta' del margine inferiore, se il margine e' stretto
+    \dim_set:Nn \l__ft_foot_dim
+      { \footskip - ( \paperheight - 1in - \voffset - \topmargin - \headheight
+                      - \headsep - \textheight ) / 2 }
+    \int_compare:nNnF \l__ft_foot_copy_int = 0
+      {
+        \raisebox { \dim_max:nn { \l__ft_foot_dim } { 0pt } } [ 0pt ] [ 0pt ]
+          {
+            \makebox [ \textwidth ]
+              {
+                \normalfont \scriptsize \color { black!65 }
+                \int_compare:nNnT \c@page > \l__ft_foot_start_int
+                  { Nome~e~cognome:~\dotline{16em} }
+                \hfill
+                \ft@type\ di~\ft@subject
+                \tl_if_empty:NF \ft@class { \ft@sqsep Classe~\ft@class }
+                \legacy_if:nT { ft@showversion } { \ft@sqsep Copia~\#\ft@version }
+                \ft@sqsep pag.~
+                \int_compare:nNnTF \l__ft_foot_copy_int < 0
+                  { ?/? }
+                  {
+                    \int_eval:n { \c@page - \l__ft_foot_start_int + 1 } /
+                    \int_max:nn { \l__ft_foot_next_int - \l__ft_foot_start_int } { 1 }
+                  }
+              }
+          }
+      }
+  }
+\cs_new_protected:Npn \ps@fancytests
+  {
+    \cs_set_eq:NN \@mkboth \use_none:nn
+    \cs_set_eq:NN \@oddhead \@empty
+    \cs_set_eq:NN \@evenhead \@empty
+    \cs_set_nopar:Npn \@oddfoot { \__ft_footer: }
+    \cs_set_nopar:Npn \@evenfoot { \__ft_footer: }
+  }
+
+% --- piu' copie: \copies[seed=101]{7}{\verifica} ---------------------------------
+%  La copia n usa il seme  seed + n - 1  (predefinito: il seme del documento),
+%  quindi ogni copia e' indipendente dalle altre e si puo' ristampare da sola.
+%  Semi vicini danno sequenze simili (alcune estrazioni sono uguali in quasi
+%  tutte le copie vicine): \copies rimescola il seme prima di usarlo, \setseed
+%  no, per non cambiare le verifiche gia' stampate.
+%  Chiavi: seed=<n>, only={2,5} (stampa solo queste copie) e tutte quelle di
+%  \testsetup, valide solo per queste copie (es. reduced, dsa=rid).
+\tl_new:N \l__ft_cp_rest_tl
+\tl_new:N \l__ft_cp_body_tl
+\int_new:N \l__ft_cp_base_int
+\bool_new:N \l__ft_cp_print_bool
+\keys_define:nn { fancytests / copies }
+  {
+    seed .tl_set:N    = \l__ft_cp_seed_tl ,
+    only .clist_set:N = \l__ft_cp_only_clist ,
+  }
+\cs_new:Npn \__ft_mix_seed:n #1
+  { \exp_args:Nf \__ft_mix_seed_aux:n { \fp_eval:n { 43758.5453123 * sin ( 12.9898 * ( #1 ) ) } } }
+\cs_new:Npn \__ft_mix_seed_aux:n #1
+  { \fp_eval:n { 1 + trunc ( 1e8 * abs ( #1 - trunc ( #1 ) ) ) } }
+\NewDocumentCommand \copies { O{} m +m }
+  {
+    \tl_set_eq:NN \l__ft_cp_seed_tl \ft@seed
+    \clist_clear:N \l__ft_cp_only_clist
+    \keys_set_known:nnN { fancytests / copies } {#1} \l__ft_cp_rest_tl
+    \__ft_autoclose:
+    \__ft_scope_restore:n { header }
+    \exp_args:NnV \__ft_scope_save:nn { copies } \l__ft_cp_rest_tl
+    \exp_args:NnV \keys_set:nn { fancytests / test } \l__ft_cp_rest_tl
+    \tl_set:Nn \l__ft_cp_body_tl {#3}
+    \int_set_eq:NN \l__ft_cp_base_int \g__ft_version_int
+    \int_step_inline:nn {#2}
+      {
+        \bool_set_true:N \l__ft_cp_print_bool
+        \clist_if_empty:NF \l__ft_cp_only_clist
+          { \clist_if_in:NnF \l__ft_cp_only_clist {##1} { \bool_set_false:N \l__ft_cp_print_bool } }
+        \bool_if:NT \l__ft_cp_print_bool
+          {
+            \int_gset:Nn \g__ft_version_int { \l__ft_cp_base_int + ##1 - 1 }
+            \int_compare:nNnTF { \l__ft_cp_seed_tl } = 0
+              { \setseed { 0 } }
+              { \exp_args:Nx \__ft_setseed:n { \__ft_mix_seed:n { \l__ft_cp_seed_tl + ##1 - 1 } } }
+            \tl_use:N \l__ft_cp_body_tl
+            \__ft_autoclose:
+            \clearpage
+          }
+      }
+    \int_gset:Nn \g__ft_version_int { \l__ft_cp_base_int + #2 }
+    \__ft_scope_restore:n { header }
+    \__ft_scope_restore:n { copies }
   }
 \ExplSyntaxOff
 
@@ -657,6 +935,29 @@
    \textcolor{SubjectColor!\ifnum#1>2 80\else 25\fi}{$\blacksquare$}}}
 
 \ExplSyntaxOn
+% indicatori visibili? (diff-marks=teacher: solo nella copia docente)
+\cs_new_protected:Npn \__ft_if_diff:NT #1#2
+  {
+    \bool_lazy_and:nnT
+      { ! \tl_if_empty_p:N #1 }
+      { \str_if_eq_p:Vn \ft@diffmode { always } || \legacy_if_p:n { ft@answers } }
+      {#2}
+  }
+% cambia pagina se non c'e' posto per il titolo e qualche riga dell'esercizio
+\cs_new_protected:Npn \__ft_need_lines:n #1
+  {
+    \par
+    \mode_if_inner:F
+      {
+        \dim_compare:nNnT \pagegoal < \c_max_dim
+          {
+            % se la pagina e' gia' troppo piena, TeX la chiudera' da solo
+            \dim_compare:nT
+              { 0pt <= \pagegoal - \pagetotal < #1 \baselineskip }
+              { \newpage }
+          }
+      }
+  }
 \tl_new:N \l__ft_ex_title_tl
 \tl_new:N \l__ft_ex_diff_tl
 \bool_new:N \l__ft_ex_bonus_bool
@@ -694,11 +995,12 @@
     \bool_if:NF \l__ft_ex_bonus_bool { \int_gincr:N \g__ft_ex_int }
     \setcounter{ftpart}{0}
     \fp_gzero:N \g__ft_ex_fp
+    \__ft_need_lines:n { 4 }
     \par \addvspace { 3.25ex plus 1ex minus .2ex }
     \noindent
     {
       \bfseries
-      \tl_if_empty:NF \l__ft_ex_diff_tl
+      \__ft_if_diff:NT \l__ft_ex_diff_tl
         { \ft@diffmarks { \l__ft_ex_diff_tl } \hspace{.25em} }
       \tl_if_empty:NTF \l__ft_ex_title_tl
         {
@@ -724,6 +1026,8 @@
 %%    \itemx[pts=1] Testo del quesito...
 %%    \itemx[pts=0.5, diff=2, mark] ...
 %%    \itemx[pts=1, noreduced] ...   (omesso nella versione ridotta)
+%%    \itemx[pts=1, figure={...}] ...  figura a sinistra del quesito
+%%    \itemx[pts=2, motivation=4] ...  spazio per la risposta (4 righe)
 %%  \end{parts}
 %%  Le lettere proseguono tra piu' ambienti parts dello stesso esercizio.
 %%
@@ -871,6 +1175,8 @@
     fixed     .code:n     = { } ,    % usate solo dal mescolamento
     follow    .code:n     = { } ,
     motivation .tl_set:N  = \l__ft_it_motiv_tl ,
+    figure    .tl_set:N   = \l__ft_it_fig_tl ,
+    figwidth  .dim_set:N  = \l__ft_it_figw_dim ,
   }
 
 % impostazioni della lista interna
@@ -978,12 +1284,91 @@
     \bool_set_false:N \l__ft_it_upper_bool
     \bool_set_false:N \l__ft_it_noreduced_bool
     \tl_clear:N \l__ft_it_motiv_tl
+    \tl_clear:N \l__ft_it_fig_tl
+    \dim_set:Nn \l__ft_it_figw_dim { \ft@figwidth }
     \keys_set:nn { fancytests / item } {#1}
   }
+
+% fine di un quesito aperto: spazio per la risposta con \itemx[motivation=n]
+% (se il quesito contiene choices, lo spazio e' gia' stato aggiunto li')
+\bool_new:N \l__ft_it_open_bool
+\bool_new:N \g__ft_it_choices_bool
+\cs_new_protected:Npn \__ft_item_end:
+  {
+    \bool_if:NT \l__ft_it_open_bool
+      {
+        \bool_set_false:N \l__ft_it_open_bool
+        \bool_lazy_or:nnF
+          { \g__ft_it_choices_bool } { \tl_if_empty_p:N \l__ft_it_motiv_tl }
+          {
+            \par \nobreak \vspace { .25em }
+            \group_begin:
+            \dim_zero:N \l__ft_ch_indent_dim
+            \tl_clear:N \l__ft_ch_motiv_tl
+            \__ft_motivation_space:
+            \group_end:
+          }
+      }
+  }
+
+% --- figura accanto al quesito: \itemx[figure={...}, figwidth=.35\linewidth] ----
+%  Il quesito con figura e' una riga a se': figura a sinistra, quesito a destra
+%  in un elenco proprio. Gli altri quesiti stanno in elenchi normali, aperti e
+%  chiusi (dentro un gruppo) quando serve.
+\bool_new:N \l__ft_parts_fig_bool        % l'ambiente contiene figure
+\bool_new:N \l__ft_parts_used_bool       % ha stampato almeno un quesito
+\bool_new:N \l__ft_figrow_bool           % riga con figura aperta
+\bool_new:N \l__ft_figlist_bool          % elenco normale aperto
+\cs_new_protected:Npn \__ft_figrow_open:
+  {
+    \group_begin:
+    \bool_set_true:N \l__ft_figrow_bool
+    \bool_set_true:N \l__ft_parts_ragged_bool
+    \par \addvspace { \dim_eval:n { \l__ft_parts_sep_dim + 4pt } }
+    \noindent
+    \dim_set:Nn \l__ft_parts_outer_dim { .99\linewidth - \l__ft_it_figw_dim }
+    \begin{minipage}[c]{\l__ft_it_figw_dim}
+      \centering \l__ft_it_fig_tl
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{\l__ft_parts_outer_dim}
+    \__ft_list_begin:
+  }
+\cs_new_protected:Npn \__ft_figpart_close:
+  {
+    \bool_if:NTF \l__ft_figrow_bool
+      {
+        \endlist
+        % larghezza piena, come alla fine di parts (i punteggi stanno nel margine)
+        \par \nointerlineskip \hbox_to_wd:nn { \l__ft_parts_outer_dim } { }
+        \end{minipage} \par
+        \addvspace { \dim_eval:n { \l__ft_parts_sep_dim + 4pt } }
+        \group_end:
+      }
+      { \bool_if:NT \l__ft_figlist_bool { \endlist \group_end: } }
+  }
+\cs_new_protected:Npn \__ft_figpart_next:n #1
+  {
+    \bool_if:NT \l__ft_figrow_bool { \__ft_figpart_close: }
+    \__ft_item_keys:n {#1}
+    \tl_if_empty:NTF \l__ft_it_fig_tl
+      {
+        \bool_if:NF \l__ft_figlist_bool
+          { \group_begin: \bool_set_true:N \l__ft_figlist_bool \__ft_list_begin: }
+      }
+      {
+        \bool_if:NT \l__ft_figlist_bool
+          { \__ft_figpart_close: \__ft_item_keys:n {#1} }   % larghezze esterne
+        \__ft_figrow_open:
+      }
+  }
+\msg_new:nnn { fancytests } { figure-cols }
+  { \itemx[figure=...]~funziona~solo~in~parts~a~una~colonna. }
 
 \cs_new_protected:Npn \__ft_itemx:n #1
   {
     \__ft_close_skip:      % prima di leggere le chiavi: \egroup ripristina i valori locali
+    \__ft_item_end:
     \__ft_item_keys:n {#1}
     \bool_if:nTF { \l__ft_it_noreduced_bool && \legacy_if_p:n { ft@reduced } }
       {
@@ -999,6 +1384,9 @@
         % con piu' colonne la chiusura della cella precedente (\egroup)
         % ripristina i valori locali: le chiavi vanno rilette
         \int_compare:nNnT \l__ft_parts_cols_int > 1 { \__ft_item_keys:n {#1} }
+        \bool_if:NTF \l__ft_parts_fig_bool
+          { \__ft_figpart_next:n {#1} }
+          { \tl_if_empty:NF \l__ft_it_fig_tl { \msg_error:nn { fancytests } { figure-cols } } }
         \int_compare:nNnT \l__ft_parts_cols_int > 1
           {
             \int_incr:N \l__ft_parts_cell_int
@@ -1007,6 +1395,8 @@
             \__ft_list_begin:
           }
         \bool_set_false:N \l__ft_parts_first_bool
+        \bool_set_true:N \l__ft_it_open_bool
+        \bool_gset_false:N \g__ft_it_choices_bool
         \stepcounter{ftpart}
         \item [ \__ft_label: ]
         \tl_if_empty:NF \l__ft_it_pts_tl { \fp_gadd:Nn \g__ft_ex_fp { \l__ft_it_pts_tl } }
@@ -1037,7 +1427,7 @@
 
 \cs_new_protected:Npn \__ft_label:
   {
-    \tl_if_empty:NF \l__ft_it_diff_tl
+    \__ft_if_diff:NT \l__ft_it_diff_tl
       { \llap { \ft@diffmarks { \l__ft_it_diff_tl } \hspace{.3em} } }
     \bool_if:NTF \l__ft_it_mark_bool
       { \hlc [ SubjectColor ! 20 ] { \bfseries \__ft_letter: . } }
@@ -1062,6 +1452,13 @@
       { \setcounter{ftpart}{ \int_eval:n { \l__ft_parts_start_int - 1 } } }
     \dim_set:Nn \l__ft_parts_sep_dim
       { \fp_to_dim:n { ( \l__ft_parts_stretch_fp - 1 ) * \baselineskip } }
+    \bool_set_false:N \l__ft_it_open_bool
+    \bool_set_false:N \l__ft_parts_used_bool
+    \bool_set_false:N \l__ft_figrow_bool
+    \bool_set_false:N \l__ft_figlist_bool
+    \bool_set_false:N \l__ft_parts_fig_bool
+    \int_compare:nNnT \l__ft_parts_cols_int = 1
+      { \tl_if_in:nnT {#2} { figure } { \bool_set_true:N \l__ft_parts_fig_bool } }
     \bool_gset_true:N \g__ft_inparts_bool
     \cs_set_eq:NN \itemx \__ft_itemx_cmd
     \int_compare:nNnTF \l__ft_parts_cols_int > 1
@@ -1074,7 +1471,7 @@
         \lineskiplimit = 0pt \relax
         \noindent
       }
-      { \__ft_list_begin: }
+      { \bool_if:NF \l__ft_parts_fig_bool { \__ft_list_begin: } }
     \bool_if:NTF \l__ft_parts_shuffle_bool
       {
         \__ft_shuffle_body:Nnn \l__ft_shuf_out_tl { \itemx } {#2}
@@ -1084,6 +1481,14 @@
   }
   {
     \__ft_close_skip:
+    \__ft_item_end:
+    \bool_if:NTF \l__ft_parts_fig_bool
+      { \__ft_figpart_end: }
+      { \__ft_parts_end: }
+    \bool_gset_false:N \g__ft_inparts_bool
+  }
+\cs_new_protected:Npn \__ft_parts_end:
+  {
     \int_compare:nNnTF \l__ft_parts_cols_int > 1
       {
         \bool_if:NF \l__ft_parts_first_bool { \endlist \end{minipage} \hss \egroup }
@@ -1098,9 +1503,19 @@
     % (serve dentro le minipage, dove i punteggi stanno nel margine destro)
     \bool_if:NF \l__ft_parts_first_bool
       { \par \nointerlineskip \hbox_to_wd:nn { \l__ft_parts_outer_dim } { } }
-    \bool_gset_false:N \g__ft_inparts_bool
   }
-\NewDocumentCommand \__ft_itemx_cmd { O{} } { \__ft_itemx:n {#1} }
+\cs_new_protected:Npn \__ft_figpart_end:
+  {
+    \bool_set:Nn \l__ft_parts_used_bool
+      { \l__ft_figrow_bool || \l__ft_figlist_bool }
+    \bool_if:NT \l__ft_parts_used_bool
+      {
+        \bool_if:NF \l__ft_figrow_bool { \legacy_if_set_true:n { @endpe } }
+        \__ft_figpart_close:
+        \par \nointerlineskip \hbox_to_wd:nn { \l__ft_parts_outer_dim } { }
+      }
+  }
+\NewDocumentCommand \__ft_itemx_cmd { +O{} } { \__ft_itemx:n {#1} }
 \ExplSyntaxOff
 
 %% =========================================================================
@@ -1373,6 +1788,8 @@
               { { \l__ft_grid_ex_tl } {##1} { \int_eval:n { \int_max:nn { \l__ft_grid_n_int } { 1 } } } { } { } }
           }
       }
+    \str_if_eq:VnT \l__ft_grid_style_tl { band }
+      { \__ft_grid_autoclose: }
     \par \vspace { \l__ft_grid_before_dim } \noindent
     \seq_if_empty:NTF \l__ft_grid_seq
       { \fbox { \footnotesize \ttfamily tabella~delle~risposte:~ricompilare } }
@@ -1385,6 +1802,15 @@
     \group_end:
   }
 \cs_generate_variant:Nn \__ft_mcq_select:n { V }
+% \vfill\answergrid: l'esercizio ancora aperto si chiude prima del \vfill
+\cs_new_protected:Npn \__ft_grid_autoclose:
+  {
+    \mode_if_vertical:T
+      {
+        \int_compare:nNnT { \tex_gluestretchorder:D \tex_lastskip:D } > 0
+          { \__ft_autoclose_fill: }
+      }
+  }
 
 % --- stile band: etichette / risposta (con casella M) / punti --------------------
 \cs_new:Npn \__ft_band_label:nnnnn #1#2#3#4#5   % voce: esercizio, quesito, ...
@@ -1612,6 +2038,7 @@
     \seq_if_empty:NF \g__ft_strips_seq
       {
         \clearpage
+        \__ft_page_mark:n { 0 }
         \group_begin:
         \pagestyle{plain}
         \noindent { \large \bfseries Strisce ~ di ~ correzione } \par
@@ -1786,6 +2213,90 @@
   }
 
 
+% --- controlli: nessuna risposta corretta, opzioni uguali -------------------------
+%  Le opzioni si confrontano dopo aver calcolato \useval, \fpeval, \inteval
+%  (solo se contengono comandi noti, che si possono espandere senza rischi).
+\bool_new:N \l__ft_scan_safe_bool
+\bool_new:N \l__ft_scan_eval_bool
+\tl_map_inline:nn
+  {
+    \fplot \addplot \addlegendentry \legend \node \draw \fill \filldraw \path
+    \coordinate \foreach \x \y \pgfkeysalso
+    \tiny \scriptsize \footnotesize \small \normalsize \large \bfseries
+    \itshape \sffamily \textbf \textit \textrm \emph \text \mathrm \mathbf \mathbb
+    \frac \dfrac \tfrac \sqrt \cdot \times \pm \mp \le \leq \ge \geq \ne \neq
+    \approx \infty \left \right \lvert \rvert \ln \log \exp \sin \cos \tan \sen
+    \tg \pi \alpha \beta \gamma \delta \Delta \epsilon \varepsilon \theta \lambda
+    \mu \nu \rho \sigma \tau \phi \varphi \omega \Omega \, \; \: \! \quad \qquad
+    \cup \cap \in \lor \land \to \vec \vb \abs \spR \spN \spZ \spQ \spC \qty \unit
+    \num \linewidth \textwidth \color \textcolor \pgfplotsset
+  }
+  { \cs_new:cpn { __ft_safe_ \tl_to_str:n {#1} : } { } }
+\tl_map_inline:nn { \useval \fpeval \inteval }
+  { \cs_new:cpn { __ft_eval_ \tl_to_str:n {#1} : } { } }
+\cs_new_protected:Npn \__ft_scan:n #1
+  {
+    \bool_set_true:N \l__ft_scan_safe_bool
+    \bool_set_false:N \l__ft_scan_eval_bool
+    \tl_analysis_map_inline:nn {#1}
+      {
+        \int_compare:nNnT { "##3 } = 0
+          {
+            \cs_if_exist:cF { __ft_safe_ \exp_args:No \tl_to_str:n {##1} : }
+              {
+                \cs_if_exist:cTF { __ft_eval_ \exp_args:No \tl_to_str:n {##1} : }
+                  { \bool_set_true:N \l__ft_scan_eval_bool }
+                  { \bool_set_false:N \l__ft_scan_safe_bool }
+              }
+          }
+      }
+  }
+\seq_new:N \l__ft_ch_seen_seq
+\tl_new:N \l__ft_ch_canon_tl
+\tl_new:N \l__ft_ch_dup_tl
+\tl_new:N \l__ft_ch_where_tl
+\cs_new_protected:Npn \__ft_canonical:n #1       % risultato in \l__ft_ch_canon_tl
+  {
+    \tl_set:Nn \l__ft_ch_canon_tl {#1}
+    \str_if_in:nnT {#1} { eval }
+      {
+        \__ft_scan:n {#1}
+        \bool_lazy_and:nnT { \l__ft_scan_safe_bool } { \l__ft_scan_eval_bool }
+          { \protected@edef \l__ft_ch_canon_tl {#1} }
+      }
+    \tl_set:Nx \l__ft_ch_canon_tl { \tl_to_str:N \l__ft_ch_canon_tl }
+    \tl_remove_all:Nn \l__ft_ch_canon_tl { ~ }
+  }
+\cs_new_protected:Npn \__ft_choices_check:
+  {
+    \tl_set:Nx \l__ft_ch_where_tl
+      {
+        copia~\int_use:N \g__ft_version_int ,~
+        \bool_if:NTF \g__ft_ex_bonus_bool
+          { esercizio~bonus } { esercizio~\int_use:N \g__ft_ex_int }
+        \bool_if:NT \g__ft_inparts_bool { ,~quesito~\alph{ftpart} }
+      }
+    \tl_if_empty:NT \l__ft_ch_key_tl
+      { \msg_warning:nnV { fancytests } { no-correct } \l__ft_ch_where_tl }
+    \seq_clear:N \l__ft_ch_seen_seq
+    \tl_clear:N \l__ft_ch_dup_tl
+    \seq_map_inline:Nn \l__ft_ch_text_seq
+      {
+        \__ft_canonical:n {##1}
+        \seq_if_in:NVTF \l__ft_ch_seen_seq \l__ft_ch_canon_tl
+          { \tl_set_eq:NN \l__ft_ch_dup_tl \l__ft_ch_canon_tl }
+          { \seq_put_right:NV \l__ft_ch_seen_seq \l__ft_ch_canon_tl }
+      }
+    \tl_if_empty:NF \l__ft_ch_dup_tl
+      { \msg_warning:nnVV { fancytests } { same-choices } \l__ft_ch_where_tl \l__ft_ch_dup_tl }
+  }
+\cs_generate_variant:Nn \msg_warning:nnn { nnV }
+\cs_generate_variant:Nn \msg_warning:nnnn { nnVV }
+\msg_new:nnn { fancytests } { no-correct }
+  { Nessuna~risposta~corretta~(#1):~manca~\token_to_str:N \correct. }
+\msg_new:nnn { fancytests } { same-choices }
+  { Due~opzioni~uguali~(#1):~#2 }
+
 \cs_new_protected:Npn \__ft_choices:nn #1#2
   {
     \group_begin:
@@ -1865,6 +2376,8 @@
         \tl_if_empty:NF \l__ft_ch_key_tl { \__ft_key_write:n { \l__ft_ch_key_tl } }
         \bool_if:NF \g__ft_ex_bonus_bool { \__ft_mcq_record: }
       }
+    \bool_lazy_or:nnF { \l__ft_skip_open_bool } { \l__ft_ch_openend_bool }
+      { \__ft_choices_check: }
     % --- 4. misure e numero di colonne ---------------------------------------
     \hbox_set:Nn \l__ft_ch_tmp_box { \__ft_marker:nn { 1 } { \c_false_bool } \hspace{.75em} }
     \dim_set:Nn \l__ft_ch_mark_dim { \box_wd:N \l__ft_ch_tmp_box }
@@ -1950,6 +2463,7 @@
         \par \vspace { \l__ft_ch_after_dim }
         \__ft_motivation_space:
         \__ft_margin_legend:
+        \bool_gset_true:N \g__ft_it_choices_bool
       }
     \group_end:
   }
@@ -1979,6 +2493,7 @@
 %%    \testsetup{seed=42}                idem, oppure da quel punto in poi
 %%    \setseed{42}                       riparte da 42 da qui in avanti
 %%    seed=0                             seme diverso a ogni compilazione
+%%    \copies[seed=101]{7}{\verifica}   7 copie, ciascuna con il proprio seme
 
 \ExplSyntaxOn
 \seq_new:N \l__ft_pick_seq
@@ -1995,7 +2510,13 @@
     \int_gset:cn { g__ft_val_ #1 _int } { \int_rand:nn {#2} {#3} }
     \int_use:c { g__ft_val_ #1 _int }
   }
-\NewDocumentCommand \useval { m } { \int_use:c { g__ft_val_ #1 _int } }
+\NewExpandableDocumentCommand \useval { m }
+  {
+    \int_if_exist:cTF { g__ft_val_ #1 _int }
+      { \int_use:c { g__ft_val_ #1 _int } }
+      { \msg_expandable_error:nnn { fancytests } { unknown-val } {#1} 0 }
+  }
+\msg_new:nnn { fancytests } { unknown-val } { \randint[#1]~non~definito. }
 
 \seq_new:N \l__ft_shuffle_seq
 \NewDocumentEnvironment { shuffle } { O{last} +b }
@@ -2013,7 +2534,20 @@
 \NewExpandableDocumentCommand \shuffled { m m } { \seq_item:cn { g__ft_shuffle_ #1 _seq } {#2} }
 
 % \setseed{n}: riparte da un seme preciso (da qui in avanti)
+% \setseed{0}: seme casuale, diverso a ogni compilazione
+\int_const:Nn \c__ft_initseed_int { \int_mod:nn { \sys_rand_seed: } { 100000000 } }
+\int_new:N \g__ft_reseed_int
 \NewDocumentCommand \setseed { m }
+  {
+    \int_compare:nNnTF {#1} = 0
+      {
+        \int_gincr:N \g__ft_reseed_int
+        \exp_args:Nx \__ft_setseed:n
+          { \int_eval:n { \c__ft_initseed_int + 7919 * \g__ft_reseed_int } }
+      }
+      { \exp_args:Nx \__ft_setseed:n { \int_eval:n {#1} } }
+  }
+\cs_new_protected:Npn \__ft_setseed:n #1
   { \sys_gset_rand_seed:n {#1} \pgfmathsetseed {#1} }
 % seme casuale: uguale per l3 e pgf
 \AddToHook { begindocument }
@@ -2054,9 +2588,77 @@
     every axis plot/.append style={samples=80, mark=none},
   },
 }
-\NewDocumentEnvironment{ftplot}{O{}}
-  {\begin{tikzpicture}\begin{axis}[ft,#1]}
-  {\end{axis}\end{tikzpicture}}
+\NewDocumentEnvironment{ftplot}{O{} +b}{\ft@plot{#1}{#2}}{}
+\newcommand{\ft@plotdraw}[2]{%
+  \begin{tikzpicture}\begin{axis}[ft,#1]#2\end{axis}\end{tikzpicture}}
+% nofigures: riquadro vuoto con le dimensioni del grafico
+\newcommand{\ft@plotstub}[1]{%
+  \begingroup
+  \pgfplotsset{ft,#1}%
+  \fboxsep=0pt
+  % pgfplots toglie 45pt per le etichette; qui 40pt, contando un po' di etichette
+  \@tempdima=\dimexpr\pgfkeysvalueof{/pgfplots/width}-40pt\relax
+  \@tempdimb=\dimexpr\pgfkeysvalueof{/pgfplots/height}-40pt\relax
+  \ifdim\@tempdima<1cm \@tempdima=1cm \fi
+  \ifdim\@tempdimb<1cm \@tempdimb=1cm \fi
+  \fbox{\parbox[c][\@tempdimb][c]{\@tempdima}{\centering\scriptsize\ttfamily grafico}}%
+  \endgroup}
+% Un grafico identico a uno gia' disegnato (stesse opzioni, stesso contenuto,
+% stesso contesto) viene ricopiato invece che ridisegnato: con piu' copie della
+% stessa verifica si risparmia quasi tutto il tempo. Vale solo per grafici con
+% comandi noti e senza numeri casuali; \testsetup{reuse=false} lo disattiva.
+\ExplSyntaxOn
+\int_new:N \g__ft_plot_int
+\int_new:N \g__ft_epoch_int
+\tl_new:N \l__ft_epoch_tl
+\tl_new:N \l__ft_plot_id_tl
+\box_new:N \l__ft_plot_box
+% ogni \pgfplotsset e \tikzset puo' cambiare lo stile dei grafici successivi
+\cs_new_protected:Npn \__ft_new_epoch:
+  { \int_gincr:N \g__ft_epoch_int \tl_set:Nx \l__ft_epoch_tl { \int_use:N \g__ft_epoch_int } }
+\cs_new_eq:NN \__ft_orig_pgfplotsset: \pgfplotsset
+\cs_new_eq:NN \__ft_orig_tikzset: \tikzset
+\cs_set_protected_nopar:Npn \pgfplotsset { \__ft_new_epoch: \__ft_orig_pgfplotsset: }
+\cs_set_protected_nopar:Npn \tikzset { \__ft_new_epoch: \__ft_orig_tikzset: }
+\cs_new_protected:Npn \ft@plot #1#2
+  {
+    \legacy_if:nTF { ft@nofig }
+      { \ft@plotstub {#1} }
+      {
+        \__ft_scan:n { #1 #2 }
+        \str_if_in:nnT { #1 #2 } { rnd }  { \bool_set_false:N \l__ft_scan_safe_bool }
+        \str_if_in:nnT { #1 #2 } { rand } { \bool_set_false:N \l__ft_scan_safe_bool }
+        \bool_lazy_all:nTF
+          {
+            { \l__ft_scan_safe_bool } { ! \l__ft_scan_eval_bool }
+            { \legacy_if_p:n { ft@reuse } } { ! \legacy_if_p:n { ft@cache } }
+          }
+          { \__ft_plot_reuse:nn {#1} {#2} }
+          { \ft@plotdraw {#1} {#2} }
+      }
+  }
+\cs_new_protected:Npn \__ft_plot_reuse:nn #1#2
+  {
+    \tl_set:Nx \l__ft_plot_id_tl
+      {
+        ft@plot@ \tl_to_str:n { #1 | #2 } |
+        \f@encoding / \f@family / \f@series / \f@shape / \f@size / \f@baselineskip |
+        \dim_use:N \linewidth | \dim_use:N \textwidth | \l__ft_epoch_tl |
+        \tl_to_str:N \current@color |
+        \exp_args:Nc \cs_replacement_spec:N { \token_to_str:N \color@SubjectColor }
+      }
+    \cs_if_exist:cF { \l__ft_plot_id_tl }
+      {
+        \int_gincr:N \g__ft_plot_int
+        \box_new:c { g__ft_plot_ \int_use:N \g__ft_plot_int _box }
+        \cs_gset_nopar:cpx { \l__ft_plot_id_tl }
+          { g__ft_plot_ \int_use:N \g__ft_plot_int _box }
+        \sbox \l__ft_plot_box { \ft@plotdraw {#1} {#2} }
+        \box_gset_eq:cN { \use:c { \l__ft_plot_id_tl } } \l__ft_plot_box
+      }
+    \leavevmode \box_use:c { \use:c { \l__ft_plot_id_tl } }
+  }
+\ExplSyntaxOff
 \NewDocumentCommand{\fplot}{O{} m o}{%
   \addplot+[#1]{#2};%
   \IfValueT{#3}{\addlegendentry{#3}}}
@@ -2116,22 +2718,39 @@
 \newcommand*{\sunm}[3][]{\,\mathrm{#2}/\mathrm{#3}\if\relax\detokenize{#1}\relax\else^{#1}\fi}
 
 % --- 10.4 Soluzioni (solo con l'opzione answers) -----------------------------
+%  Dentro un \itemx la soluzione segue il suo quesito (mescolamento, versione
+%  ridotta). \testsetup{solutions=first}: solo nella prima copia stampata.
+\ExplSyntaxOn
+\cs_new_protected:Npn \ft@ifsolution #1
+  {
+    \bool_lazy_or:nnT
+      { \str_if_eq_p:Vn \ft@solmode { all } }
+      { \int_compare_p:nNn \g__ft_version_int = \g__ft_first_int }
+      {#1}
+  }
+\ExplSyntaxOff
 \NewDocumentEnvironment{solution}{O{Soluzione} +b}
-  {\ifft@answers
+  {\ifft@answers\ft@ifsolution{%
      \par\smallskip\noindent
      \colorbox{SubjectColor!7}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
-       {\small\bfseries\color{SubjectColor}#1}\par\smallskip #2}}\par\smallskip
+       {\small\bfseries\color{SubjectColor}#1}\par\smallskip #2}}\par\smallskip}%
    \fi}{}
 
 % --- 10.5 Velocita': bozza senza figure / cache --------------------------------
+% nofigures sostituisce solo \begin{tikzpicture}: \tikz (usato anche per le lettere
+% di labels=boxed) chiama \tikzpicture da un altro ambiente e resta com'e'
 \ifft@nofig
   \AddToHook{begindocument}{%
+    \let\ft@tikzorig\tikzpicture \let\ft@endtikzorig\endtikzpicture
     \RenewDocumentEnvironment{tikzpicture}{O{} +b}
       {\fbox{\parbox[c][1.5cm][c]{2.5cm}{\centering\scriptsize\ttfamily TikZ}}}{}%
-    \ifft@plots
-      \RenewDocumentEnvironment{ftplot}{O{} +b}
-        {\fbox{\parbox[c][3cm][c]{4cm}{\centering\scriptsize\ttfamily grafico}}}{}%
-    \fi}
+    \let\ft@tikzstub\tikzpicture \let\ft@endtikzstub\endtikzpicture
+    \def\tikzpicture{\ft@iftikzenv\ft@tikzstub\ft@tikzorig}%
+    \def\endtikzpicture{\ft@iftikzenv\ft@endtikzstub\ft@endtikzorig}}
+  \newcommand*{\ft@tikzname}{tikzpicture}
+  \newcommand*{\ft@iftikzenv}{%
+    \ifx\@currenvir\ft@tikzname
+      \expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
 \fi
 \ifft@cache
   % la memoizzazione tiene conto della copia: figure mescolate restano corrette

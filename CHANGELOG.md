@@ -6,6 +6,39 @@ version may change existing commands; minor versions only add features.
 
 ## [2.0.0] — 2026-12-28
 
+### Added
+- `\copies[seed=101]{7}{\verifica}`: several copies, one seed each. `only=3`
+  reprints a single copy; every `\testsetup` key can be given for these copies
+  only. Unlike consecutive `\setseed`, neighbouring copies are independent.
+- `\itemx[figure={...}, figwidth=...]`: a graph or drawing beside its question.
+  Figure and question are shuffled, or left out of the reduced version, together.
+- `\testsetup{footer}`: optional footer with name, class, copy number and page
+  x/y of the copy. Off by default.
+- `\testsetup{diff-marks=teacher}`: difficulty squares only in the teacher copy.
+- `\testsetup{solutions=first}`: solutions only in the first copy.
+- `reduced` as a package option.
+- Warnings for multiple-choice questions without a correct answer or with two
+  identical options, also when the options are computed from random numbers.
+- Identical graphs (`ftplot`) are drawn once and copied: a test with seven copies
+  and six graphs compiles in less than half the time. `\testsetup{reuse=false}`
+  switches this off.
+- `\itemx[motivation=n]` on an open question leaves space for the answer.
+- Complete maths and physics tests in `examples/`, with teacher copies.
+
+### Fixed
+- `\testheader` keys now hold for the whole test and only for that test. Before,
+  `answers`, `labels` and `reduced` had no effect on the questions, while
+  `decimal`, `mcq`, `shuffle` and others leaked into the following tests.
+- Endless loop with a subject other than maths and physics set in `\testsetup`.
+- `\testsetup{seed=0}` and `\setseed{0}` give a random seed, as documented.
+- An exercise heading is no longer left alone at the bottom of a page.
+- With `\vfill\finalscore` the score box of the last exercise stays next to it.
+- `nofigures` with `labels=boxed` no longer gives errors; graph frames have about
+  the size of the graph.
+- No space after the decimal comma in the grade formula (`decimal={,}`).
+- `\useval` with an unknown name gives a clear error.
+- Example 03: a question had two correct answers for one of its random numbers.
+
 ### Removed
 - `legacy` option and all the old `fancylessons` commands. The option now stops
   with an error that explains what to do. Tests that need it should stay on
@@ -14,7 +47,10 @@ version may change existing commands; minor versions only add features.
   helpers used only by the old commands.
 - Example 04 (old syntax).
 
-Tests that do not use `legacy` compile exactly as with 1.3.0.
+### Compatibility
+The random sequence is unchanged: tests written for 1.x keep the same questions,
+options and answers with the same seed. The fixes above can move page breaks and
+the last score box; see `MIGRATION.md`.
 
 ## [1.3.0] — 2026-10-25
 

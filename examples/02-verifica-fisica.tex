@@ -1,10 +1,12 @@
 \documentclass[10pt]{article}
 
-%% Esempio 2 - Verifica di fisica (intestazione compatta).
-%% Mostra: materia fisica (colore verde), misure DSA, unita' con siunitx,
-%% titolo lungo su una riga propria, diagrammi TikZ, vero/falso con choices,
-%% tabella finale dei punteggi.
-\usepackage[subject=physics]{fancytests}
+%% Esempio 2 - Verifica completa di fisica (classe terza, 2 ore).
+%% Mostra: intestazione completa, quiz con spazio per la motivazione e segno M
+%% accanto al punteggio, grafici sperimentali, unita' di misura, diagrammi delle
+%% forze, soluzioni dentro i quesiti, tabella finale dei punteggi.
+%%
+%% Copia docente: 02-verifica-fisica-docente.tex
+\usepackage[subject=physics, seed=2026]{fancytests}
 \usepackage{lmodern}
 \renewcommand*\familydefault{\sfdefault}
 \usepackage[T1]{fontenc}
@@ -12,61 +14,161 @@
 \geometry{a4paper, top=15mm, bottom=15mm, left=17.5mm, right=17.5mm}
 \linespread{1.25}
 
-\testsetup{class=4G, style=compact, dsa=rid}
+\testsetup{class=3G, dsa=none, labels=letters, mcq=margin, margin-mark=below,
+  decimal={,}, diff-marks=teacher}
+\sisetup{output-decimal-marker={,}}
+
+\pgfplotsset{quiz/.style={width=6.1cm, height=4.4cm, tick label style={font=\scriptsize},
+  label style={font=\scriptsize}}}
 
 \begin{document}
 
-\testheader[date=22/05/2026,
-  title={Onde meccaniche, suono e fenomeni ondulatori: battimenti ed effetto Doppler}]
+\testheader[date=22/05/2026, title={Forze, moto ed energia}]
 
-\exercise Un'onda sinusoidale si propaga lungo una corda con velocità
-$v = \qty{340}{m/s}$ e frequenza $f = \qty{170}{Hz}$.
+\noindent Dove serve, usa $g = \qty{9.81}{m/s^2}$.
+
+%% =========================================================================
+% motivation=1: una riga per motivare dopo ogni quiz
+\exercise[motivation=1] Rispondi ai seguenti quesiti (punteggio parziale per risposte errate ma motivate in modo adeguato).
 
 \begin{parts}
-  \itemx[pts=1] Calcola la lunghezza d'onda $\lambda$.
-  \itemx[pts=1] Se la frequenza raddoppia a parità di mezzo, la lunghezza d'onda
+  \itemx[pts=1, diff=1, figure={%
+      \begin{ftplot}[quiz, xmin=0, xmax=6.9, ymin=0, ymax=5.4, xlabel={$t$ (s)}, ylabel={$v$ (m/s)},
+                     xtick={2,4,6}, ytick={2,4}, minor tick num=1]
+        \addplot coordinates {(0,0) (2,4) (6,4)};
+      \end{ftplot}}]
+    In figura è rappresentata la velocità di un carrello in funzione del tempo. Quanto spazio percorre nei primi $\qty{6}{s}$?
     \begin{choices}
-      \correct si dimezza.
-      \choice  raddoppia.
-      \choice  resta invariata.
-      \choice  quadruplica.
+      \correct $\qty{20}{m}$
+      \choice $\qty{24}{m}$
+      \choice $\qty{16}{m}$
+      \choice $\qty{12}{m}$
     \end{choices}
-  \itemx[pts=1, noreduced] Calcola il periodo dell'onda.
+    \begin{solution} Area sotto il grafico: $\frac{2 \cdot 4}{2} + 4 \cdot 4 = \qty{20}{m}$.\end{solution}
+
+  \itemx[pts=1, diff=1, figure={%
+      \begin{tikzpicture}[scale=.95]
+        \fill[ground] (0,0) -- (4.2,0) -- (4.2,2.42) -- cycle;
+        \draw[thick] (0,0) -- (4.2,0) -- (4.2,2.42) -- cycle;
+        \node[body, minimum size=6.5mm, rotate=30] (b) at (2.05,1.58) {};
+        \draw[force] (b.center) -- ++(0,-1) node[right] {$m\vb{g}$};
+        \draw (.9,0) arc (0:30:.9);
+        \node at (1.15,.29) {\small $\theta$};
+      \end{tikzpicture}}]
+    Un blocco di massa $m$ è fermo su un piano inclinato. Quanto vale il modulo della forza normale esercitata dal piano?
+    \begin{choices}
+      \correct $mg \cos\theta$
+      \choice $mg \sin\theta$
+      \choice $mg \tan\theta$
+      \choice $mg$
+    \end{choices}
+    \begin{solution} La forza normale equilibra la componente del peso perpendicolare al piano.\end{solution}
+
+  \itemx[pts=1] Una molla di costante elastica $k = \qty{200}{N/m}$ viene allungata di $\randint[n]{3}{8}\,\unit{cm}$. Quanto vale il modulo della forza elastica?
+    \begin{choices}
+      \correct $\inteval{2*\useval{n}}\,\unit{N}$
+      \choice  $\inteval{20*\useval{n}}\,\unit{N}$
+      \choice  $\inteval{200*\useval{n}}\,\unit{N}$
+      \choice  $\inteval{5*\useval{n}}\,\unit{N}$
+    \end{choices}
+    \begin{solution} $F = kx = 200 \cdot \num{0.0\useval{n}} = \inteval{2*\useval{n}}\,\unit{N}$.\end{solution}
+
+  \itemx[pts=1, diff=2] Un corpo si muove in linea retta con velocità costante. La risultante delle forze che agiscono su di esso
+    \begin{choices}[cols=2]
+      \correct è nulla.
+      \choice ha la direzione e il verso della velocità.
+      \choice è proporzionale alla velocità.
+      \choice è uguale al peso del corpo.
+    \end{choices}
+    \begin{solution} Primo principio della dinamica.\end{solution}
+
+  \itemx[pts=1, diff=2] Un oggetto viene lasciato cadere da fermo. Se l'altezza iniziale quadruplica, la velocità con cui arriva al suolo (senza attrito)
+    \begin{choices}
+      \correct raddoppia.
+      \choice quadruplica.
+      \choice triplica.
+      \choice non cambia.
+    \end{choices}
+    \begin{solution} $v = \sqrt{2gh}$ è proporzionale a $\sqrt{h}$.\end{solution}
 \end{parts}
 
-\exercise[diff=2] Un blocco di massa $m = \qty{2.0}{kg}$ scivola senza attrito
-lungo un piano inclinato di $30^\circ$ ed è collegato a una molla.
+%% =========================================================================
+\exercise Un'automobile di massa $\qty{1200}{kg}$ viaggia a $\qty{72}{km/h}$ su una strada orizzontale. Il conducente frena e l'auto si ferma in $\qty{40}{m}$, con accelerazione costante.
 
-\begin{minipage}[c]{.42\linewidth}
+\begin{parts}[cols=2, stretch=1.4]
+  \itemx[pts=1] Calcola il modulo dell'accelerazione.
+    \begin{solution} $v = \qty{20}{m/s}$; $a = \frac{v^2}{2 \Delta x} = \frac{400}{80} = \qty{5.0}{m/s^2}$.\end{solution}
+  \itemx[pts=1] Calcola il tempo di frenata.
+    \begin{solution} $t = \frac{v}{a} = \qty{4.0}{s}$.\end{solution}
+  \itemx[pts=1] Calcola la forza frenante.
+    \begin{solution} $F = ma = \qty{6.0e3}{N}$.\end{solution}
+  \itemx[pts=1, diff=2] Quanto lavoro compie la forza frenante?
+    \begin{solution} $L = -\frac{1}{2}mv^2 = \qty{-2.4e5}{J}$.\end{solution}
+\end{parts}
+
+%% =========================================================================
+\exercise Un blocco di massa $m = \qty{2.0}{kg}$ si trova su un piano inclinato di $30^\circ$ ed è collegato a una molla di costante elastica $k = \qty{200}{N/m}$, parallela al piano e fissata in alto.
+
+\medskip
+\noindent
+\begin{minipage}[c]{.35\linewidth}
   \centering
-  \begin{tikzpicture}[scale=.9]
+  \begin{tikzpicture}[scale=.95]
     \fill[ground] (0,0) -- (4.5,0) -- (4.5,2.6) -- cycle;
     \draw[thick] (0,0) -- (4.5,0) -- (4.5,2.6) -- cycle;
-    \node[body, minimum size=7mm, rotate=30] (b) at (2.3,1.65) {};
-    \draw[spring] (b.east) -- (4.5,2.6);
-    \draw[force] (b.center) -- ++(0,-1.0) node[right] {$m\vb{g}$};
-    \draw[velocity] (b.west) -- ++(-1.1,-0.63) node[above left] {$\vb{v}$};
-    \draw (1.0,0) arc (0:30:1.0) node[midway, right] {\small $30^\circ$};
+    \begin{scope}[rotate=30]
+      \draw[thick] (5.05,0) -- (5.05,.75);
+      \draw[spring] (2.5,.35) -- (5.05,.35);
+      \draw[body] (1.8,0) rectangle (2.5,.7);
+    \end{scope}
+    \draw (1,0) arc (0:30:1);
+    \node at (1.35,.33) {\small $30^\circ$};
   \end{tikzpicture}
 \end{minipage}\hfill
-\begin{minipage}[c]{.55\linewidth}
-  \begin{parts}[ragged]
-    \itemx[pts=1] Disegna il diagramma di corpo libero del blocco.
-    \itemx[pts=1.5] Calcola la componente della forza peso parallela al piano.
-    \itemx[pts=1.5, noreduced] Determina l'allungamento della molla all'equilibrio,
-      sapendo che $k = \qty{200}{N/m}$.
+\begin{minipage}[c]{.64\linewidth}
+  \begin{parts}[ragged, stretch=1.2]
+    \itemx[pts=1] Disegna il diagramma delle forze che agiscono sul blocco, in assenza di attrito.
+      \begin{solution} Peso, forza normale, forza elastica verso l'alto lungo il piano.\end{solution}
+    \itemx[pts=1] Calcola la componente del peso parallela al piano.
+      \begin{solution} $mg \sin 30^\circ = \qty{9.8}{N}$.\end{solution}
+    \itemx[pts=1.5, diff=2] Determina l'allungamento della molla all'equilibrio, in assenza di attrito.
+      \begin{solution} $x = \frac{mg \sin 30^\circ}{k} = \qty{4.9}{cm}$.\end{solution}
+    \itemx[pts=1.5, diff=3, noreduced] Tra il blocco e il piano c'è ora un attrito con $\mu_s = \num{0.20}$. Per quali allungamenti della molla il blocco resta fermo?
+      \begin{solution} Attrito massimo: $\mu_s mg \cos 30^\circ = \qty{3.4}{N}$. La forza elastica può andare da $\qty{6.4}{N}$ a $\qty{13.2}{N}$: $\qty{3.2}{cm} \leq x \leq \qty{6.6}{cm}$.\end{solution}
   \end{parts}
 \end{minipage}
 
-\exercise Stabilisci se le seguenti affermazioni sono vere o false.
+%% =========================================================================
+\exercise Un carrello parte da fermo da un'altezza $h = \qty{1.8}{m}$, scende lungo una guida senza attrito e prosegue su un tratto orizzontale ruvido, con coefficiente di attrito dinamico $\mu_d = \num{0.30}$.
 
-\begin{parts}
-  \itemx[pts=0.5] Il suono si propaga anche nel vuoto.
-    \begin{choices}[shuffle=false] \choice Vero \correct Falso \end{choices}
-  \itemx[pts=0.5] La frequenza dei battimenti è la differenza delle due frequenze.
-    \begin{choices}[shuffle=false] \correct Vero \choice Falso \end{choices}
+\begin{center}
+  \begin{tikzpicture}[scale=.8]
+    \fill[ground] (0,0) -- (0,2.2) to[out=-10, in=180, looseness=.9] (4.5,0) -- (11,0) -- (11,-.25) -- (0,-.25) -- cycle;
+    \draw[thick] (0,2.2) to[out=-10, in=180, looseness=.9] (4.5,0) -- (11,0);
+    \draw[very thick, densely dotted] (5.5,0) -- (11,0);
+    \draw[dimension] (-.4,0) -- node[left] {$h$} (-.4,2.2);
+    \draw[body] (.1,2.25) rectangle ++(.8,.4);
+    \node[above] at (8.2,0) {\small tratto ruvido};
+  \end{tikzpicture}
+\end{center}
+
+\begin{parts}[stretch=1.2]
+  \itemx[pts=1] Calcola la velocità del carrello alla fine della discesa.
+    \begin{solution} $v = \sqrt{2gh} = \qty{5.9}{m/s}$.\end{solution}
+  \itemx[pts=1.5, diff=2] Dopo quanti metri si ferma sul tratto ruvido?
+    \begin{solution} $mgh = \mu_d mg d$, quindi $d = \frac{h}{\mu_d} = \qty{6.0}{m}$: la massa non conta.\end{solution}
+  \itemx[pts=1.5, diff=3] Il tratto ruvido è lungo $\qty{4.0}{m}$. Da quale altezza massima può partire il carrello per fermarsi prima della fine?
+    \begin{solution} $h = \mu_d d = \num{0.30} \cdot \num{4.0} = \qty{1.2}{m}$.\end{solution}
 \end{parts}
-\exercisescore
+
+%% =========================================================================
+\bonusexercise In ascensore, una persona di massa $\qty{70}{kg}$ sale su una bilancia pesapersone, che le applica una forza di $\qty{600}{N}$. Determina il modulo e il verso dell'accelerazione dell'ascensore. Puoi dire se sta salendo o scendendo?
+\bonusexercisescore[1]
+\bonusexercisenote
+\begin{solution}
+$mg - N = ma$: $a = \num{9.81} - \frac{600}{70} = \qty{1.2}{m/s^2}$ verso il basso. Il verso del moto non si
+può stabilire: può scendere accelerando oppure salire rallentando.
+\end{solution}
 
 \vfill
 \finalscore[style=table]

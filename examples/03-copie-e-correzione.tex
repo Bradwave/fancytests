@@ -1,15 +1,16 @@
 \documentclass[10pt]{article}
 
 %% Esempio 3 - Piu' copie diverse della stessa verifica.
-%% Ogni \testheader inizia una nuova copia: opzioni, quesiti ed esercizi
-%% vengono mescolati in modo diverso ma riproducibile (seme fisso).
+%% \copies ripete la verifica con un seme per copia: opzioni, quesiti ed esercizi
+%% vengono mescolati in modo diverso ma riproducibile.
 %% La chiave di correzione viene scritta in 03-copie-e-correzione.key.csv.
 %%
 %% Varianti utili:
-%%   \usepackage[seed=2026, answers]{fancytests}   copia docente (stesse copie)
-%%   \testsetup{reduced}                            versione ridotta (DSA)
-%%   seed=<altro numero>                            nuove varianti
-\usepackage[seed=2026]{fancytests}
+%%   \usepackage[answers]{fancytests}       copia docente (stesse copie)
+%%   \usepackage[reduced]{fancytests}       versione ridotta (DSA)
+%%   \copies[seed=2026, only=2]{3}{...}     ristampa la sola copia 2
+%%   \copies[seed=<altro numero>]{3}{...}   nuove varianti
+\usepackage{fancytests}
 \usepackage{lmodern}
 \renewcommand*\familydefault{\sfdefault}
 \usepackage[T1]{fontenc}
@@ -48,13 +49,12 @@
         \begin{choices}
           \correct $\fpeval{2^\useval{a}}$
           \choice  $\inteval{2*\useval{a}}$
-          \choice  $\fpeval{\useval{a}^2}$
-          \choice  $\fpeval{2^\useval{a} + 2}$
+          \choice  $\inteval{\useval{a} + 2}$
+          \choice  $\fpeval{2^(\useval{a} + 1)}$
         \end{choices}
+        % dentro il quesito, la soluzione lo segue quando viene mescolato
+        \begin{solution} $2^{\useval{a}} = \fpeval{2^\useval{a}}$. \end{solution}
     \end{parts}
-    \begin{solution}
-      $2^{\useval{a}} = \fpeval{2^\useval{a}}$.
-    \end{solution}
 
     \exercise Una coltura batterica raddoppia ogni ora; all'inizio contiene
     $\randint[n]{2}{9} \cdot 10^3$ batteri.
@@ -66,9 +66,8 @@
   \end{exercises}
 
   \vfill
-  \finalscore
-  \newpage}
+  \finalscore}
 
 \begin{document}
-\Repeat{3}{\verifica}
+\copies[seed=2026]{3}{\verifica}
 \end{document}
