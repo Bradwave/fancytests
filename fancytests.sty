@@ -2677,6 +2677,45 @@
 \fi
 
 % --- 10.2 Diagrammi di fisica (TikZ) -----------------------------------------
+% surface: linea e tratteggio proseguono di poco (\ft@surfext) oltre i due
+% estremi, tranne che sui percorsi chiusi. Il passo si adatta alla lunghezza,
+% cosi' un tratto cade sempre sull'estremo.
+\newcommand*{\ft@surfext}{1.3mm}
+\newif\ifft@surfopen
+\newcommand*{\ft@surfcheck}{%
+  \begingroup
+  \pgfpointdiff{\pgfpointdecoratedinputsegmentfirst}{\pgfpointdecoratedpathlast}%
+  \global\ft@surfopentrue
+  \ifdim\pgf@x<.1pt \ifdim\pgf@x>-.1pt \ifdim\pgf@y<.1pt \ifdim\pgf@y>-.1pt
+    \global\ft@surfopenfalse \fi\fi\fi\fi
+  \endgroup}
+\newcommand*{\ft@surfstroke}[1]{%
+  \pgfpathmoveto{\pgfpoint{#1}{0pt}}%
+  \pgfpathlineto{\pgfpoint{#1-1.7mm}{-1.7mm}}}
+\pgfdeclaredecoration{ft surface hatch}{initial}{%
+  \state{initial}[width=0pt, next state=hatch, persistent precomputation={%
+    \ft@surfcheck
+    \pgfmathsetmacro\ft@surfstep{%
+      % appena meno del passo esatto: altrimenti TikZ puo' saltare lo stato final
+      (\pgfdecoratedpathlength-.2pt)/max(1,round(\pgfdecoratedpathlength/1.3mm))}}]{}
+  \state{hatch}[width=\ft@surfstep pt]{\ft@surfstroke{0pt}}
+  \state{final}{%
+    \ifdim\pgfdecoratedremainingdistance>.3pt \ft@surfstroke{0pt}\fi
+    \ifft@surfopen
+      \ft@surfstroke{\pgfdecoratedremainingdistance}%
+      \ft@surfstroke{\pgfdecoratedremainingdistance+\ft@surfext}%
+    \fi}}
+\pgfdeclaredecoration{ft surface ends}{initial}{%
+  \state{initial}[width=0pt, next state=run, persistent precomputation=\ft@surfcheck]{%
+    \ifft@surfopen
+      \pgfpathmoveto{\pgfpoint{-\ft@surfext}{0pt}}\pgfpathlineto{\pgfpoint{.2pt}{0pt}}%
+    \fi}
+  \state{run}[width=\pgfdecoratedpathlength-.2pt, next state=final]{}
+  \state{final}{%
+    \ifft@surfopen
+      \pgfpathmoveto{\pgfpointorigin}%
+      \pgfpathlineto{\pgfpoint{\pgfdecoratedremainingdistance+\ft@surfext}{0pt}}%
+    \fi}}
 \tikzset{
   force/.style     ={-{Stealth[length=2.5mm]}, very thick, SubjectColor},
   velocity/.style  ={-{Triangle[open, length=2.6mm, width=2.2mm, line width=.7pt]}, very thick},
@@ -2686,9 +2725,10 @@
   body/.style      ={draw, thick, fill=white},
   % superficie: linea con tratteggio obliquo sul lato destro del percorso
   % (disegnando da sinistra a destra: sotto). Funziona anche con le curve.
-  surface/.style   ={draw, thick, postaction={draw, line width=.4pt, black!80, solid,
-                     decorate, decoration={border, angle=-135, amplitude=2.4mm,
-                     segment length=1.3mm, pre=moveto, pre length=1mm}}},
+  surface/.style   ={draw, thick,
+                     postaction={draw, solid, decorate, decoration={ft surface ends}},
+                     postaction={draw, line width=.4pt, black!80, solid,
+                     decorate, decoration={ft surface hatch}}},
   % retino a punti, per liquidi e altri riempimenti; il valore e' la distanza
   % tra i punti: piu' piccola = piu' scuro
   dither/.style    ={pattern={Dots[angle=45, distance=#1, radius=.17mm]}, pattern color=black},

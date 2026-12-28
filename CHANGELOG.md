@@ -30,7 +30,8 @@ version may change existing commands; minor versions only add features.
 - `LICENSE` now contains the LaTeX Project Public License 1.3c, as already stated
   in the package and the README, instead of the MIT licence.
 - Diagrams: no more solid grey. `ground` is a hatched fill and `body` is white;
-  the new style `surface` draws a line with hatching along it, also on curves,
+  the new style `surface` draws a line with hatching along it, also on curves
+  and slightly beyond both ends,
   and `dither` is a dotted fill for liquids and other fillings.
 - One colour per test: blue in maths, green in physics, plus black and greys.
   `force` takes the subject colour, `velocity` is black with an open head, and
