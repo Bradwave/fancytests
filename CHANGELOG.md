@@ -25,6 +25,9 @@ può cambiare i comandi esistenti, le altre aggiungono soltanto.
 - `\itemx[motivation=n]` in una domanda aperta lascia lo spazio per la risposta.
 - `AI-GUIDE.md` e `AGENTS.md`, che insegnano `fancytests` agli assistenti AI, e la
   cartella `verifiche/`, ignorata da git, per le proprie verifiche.
+- `style-guides/`: guide stilistiche (in italiano e in inglese) e banche esempi di
+  riferimento per matematica e fisica, utili sia per scrivere verifiche con un'AI sia
+  per gli studenti che vogliono generare simulazioni per allenarsi.
 - Verifiche complete di matematica e fisica in `examples/`, con la copia del docente.
 
 ### Cambiato
