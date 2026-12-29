@@ -111,9 +111,9 @@ argomenti che ti servono.
    > soluzioni: le chiederò dopo aver provato a svolgerla, oppure correggimi un esercizio
    > alla volta.
 
-### Come PDF stile verifica (con LaTeX)
+### In PDF da stampare (con LaTeX)
 
-Se preferisci stampare una vera simulazione impaginata in PDF:
+Se preferisci una simulazione impaginata come una vera verifica:
 
 1. Passa in chat la guida stilistica della materia insieme ad [`AI-GUIDE.md`](AI-GUIDE.md)
    ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md)) — come
