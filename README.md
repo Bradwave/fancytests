@@ -101,13 +101,13 @@ Se preferisci stampare una vera simulazione impaginata in PDF:
    [`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md).
 2. Chiedi all'AI di generare il file `.tex` della verifica con le soluzioni dentro gli ambienti
    `solution`.
-3. Compila il file su Overleaf o TeXlyre (vedi sotto). Per ottenere la copia con le soluzioni
+3. Compila il file su Overleaf o TeXlyre (vedi [Compilare il PDF online](#compilare-il-pdf-online-senza-installare-latex)). Per ottenere la copia con le soluzioni
    e correggerti da solo, aggiungi l'opzione `answers` a `\usepackage[answers]{fancytests}`.
 
 *Ricorda:* controlla sempre le soluzioni generate dall'AI con spirito critico — ogni tanto fa
 errori di calcolo o di ragionamento. Se qualcosa non torna, verifica i passaggi o chiedi in classe.
 
-## Online, senza installare niente
+## Compilare il PDF online (senza installare LaTeX)
 
 Serve un solo file: [`fancytests.sty`](https://github.com/Bradwave/fancytests/raw/main/fancytests.sty).
 
