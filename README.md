@@ -29,14 +29,22 @@ Quindi non serve conoscere LaTeX nel dettaglio.
 **Nota:** il pacchetto LaTeX agevola l'impaginazione, non la scrittura degli esercizi.
 La qualità degli esercizi prodotti con un assistente AI dipende dal modello, dal prompt e dagli esempi forniti — e conviene sempre rileggere tutto (comprese le soluzioni) prima di stampare.
 
-Per questo nella cartella [`style-guides/`](style-guides/) ho raccolto anche le guide
-stilistiche e gli esempi reali che uso per far scrivere all'AI verifiche nel mio stile
-(puoi usarli così come sono oppure come base per il tuo):
+Per questo nella cartella [`style-guides/`](style-guides/) ho raccolto le guide
+stilistiche e gli esempi reali che descrivono come scrivo le mie verifiche: prove
+centrate sulla **comprensione concettuale più che sul calcolo meccanico**, sul passaggio
+tra **più rappresentazioni** (grafici, tabelle, schemi, testo e formule), su quiz mirati
+alle misconcezioni tipiche e su consegne brevi e dirette, senza tono rigido da manuale.
+Se sei un collega, puoi usare questi file `.md` per far replicare all'AI lo stesso stile
+oppure modificarli come base per costruire il tuo:
 
 | Materia | Guida (IT) | Guida (EN) | Banca esempi |
 |---|---|---|---|
-| Matematica | [`math-style-it.md`](style-guides/math-style-it.md) | [`math-style-en.md`](style-guides/math-style-en.md) | [`math-examples.md`](style-guides/math-examples.md) |
-| Fisica | [`physics-style-it.md`](style-guides/physics-style-it.md) | [`physics-style-en.md`](style-guides/physics-style-en.md) | [`physics-examples.md`](style-guides/physics-examples.md) |
+| Matematica | [`math-style-it.md`](style-guides/math-style-it.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/math-style-it.md)) | [`math-style-en.md`](style-guides/math-style-en.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/math-style-en.md)) | [`math-examples.md`](style-guides/math-examples.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/math-examples.md)) |
+| Fisica | [`physics-style-it.md`](style-guides/physics-style-it.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/physics-style-it.md)) | [`physics-style-en.md`](style-guides/physics-style-en.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/physics-style-en.md)) | [`physics-examples.md`](style-guides/physics-examples.md) ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/physics-examples.md)) |
+
+*Suggerimento:* se usi un assistente AI capace di aprire link dal web, non serve nemmeno
+scaricare i file `.md` — puoi copiare e incollare direttamente il link **raw** in chat
+(oppure scaricarli e allegarli).
 
 ### Sul tuo computer, con Claude o Antigravity
 
@@ -67,10 +75,12 @@ git la ignora. Per aggiornare fancytests, chiedilo all'assistente.
 
 ### In una chat
 
-Con Claude, ChatGPT, Gemini o altri: allega
-[`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md), che
-spiega come funziona fancytests (e, se vuoi, una delle guide in [`style-guides/`](style-guides/)),
-e chiedi la verifica. Poi copia la risposta su Overleaf o TeXlyre.
+Con Claude, ChatGPT, Gemini o altri: allega [`AI-GUIDE.md`](AI-GUIDE.md) (oppure incolla
+direttamente il suo link [raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md)),
+che spiega come funziona fancytests. Se vuoi anche riprodurre il mio stile di scrittura
+dei quesiti, aggiungi — come allegato o tramite link **raw** dalla tabella sopra — la
+guida della materia e la relativa banca esempi, poi chiedi la verifica. Infine copia la
+risposta su Overleaf o TeXlyre.
 
 ## Per gli studenti: allenarsi con l'AI
 
@@ -82,23 +92,32 @@ argomenti che ti servono.
 
 È il modo più veloce per fare esercizio subito:
 
-1. Scarica o copia la guida della materia ([`math-style-it.md`](style-guides/math-style-it.md)
-   oppure [`physics-style-it.md`](style-guides/physics-style-it.md)) — e, se vuoi un risultato
-   ancora più fedele, aggiungi anche la banca esempi ([`math-examples.md`](style-guides/math-examples.md)
-   o [`physics-examples.md`](style-guides/physics-examples.md)).
-2. Allega i file in chat e scrivi un prompt indicando classe e argomenti, per esempio:
+1. Scegli la guida della materia — [`math-style-it.md`](style-guides/math-style-it.md)
+   ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/math-style-it.md))
+   oppure [`physics-style-it.md`](style-guides/physics-style-it.md)
+   ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/physics-style-it.md))
+   — e, se vuoi un risultato ancora più fedele, anche la banca esempi
+   ([`math-examples.md`](style-guides/math-examples.md) ·
+   [raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/math-examples.md)
+   oppure [`physics-examples.md`](style-guides/physics-examples.md) ·
+   [raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/style-guides/physics-examples.md)).
+2. Passa i file all'AI **incollando direttamente i loro link raw nel messaggio** (se l'AI
+   legge i link dal web) oppure scaricandoli/copiandoli in chat, e scrivi un prompt
+   indicando classe e argomenti, per esempio:
 
-   > Segui rigorosamente la guida stilistica e gli esempi allegati. Genera una simulazione di
-   > verifica da un'ora di Matematica per la 4ª superiore su logaritmi ed equazioni
-   > esponenziali e logaritmiche. Non darmi subito le soluzioni: le chiederò dopo aver provato
-   > a svolgerla, oppure correggimi un esercizio alla volta.
+   > Leggi la guida stilistica e gli esempi a questi link (o allegati) e seguili
+   > rigorosamente. Genera una simulazione di verifica da un'ora di Matematica per la 4ª
+   > superiore su logaritmi ed equazioni esponenziali e logaritmiche. Non darmi subito le
+   > soluzioni: le chiederò dopo aver provato a svolgerla, oppure correggimi un esercizio
+   > alla volta.
 
 ### Come PDF stile verifica (con LaTeX)
 
 Se preferisci stampare una vera simulazione impaginata in PDF:
 
-1. Allega in chat la guida stilistica della materia insieme a
-   [`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md).
+1. Passa in chat la guida stilistica della materia insieme ad [`AI-GUIDE.md`](AI-GUIDE.md)
+   ([raw](https://raw.githubusercontent.com/Bradwave/fancytests/main/AI-GUIDE.md)) — come
+   allegati oppure incollando direttamente i link **raw**.
 2. Chiedi all'AI di generare il file `.tex` della verifica con le soluzioni dentro gli ambienti
    `solution`.
 3. Compila il file su Overleaf o TeXlyre (vedi [Compilare il PDF online](#compilare-il-pdf-online-senza-installare-latex)). Per ottenere la copia con le soluzioni
