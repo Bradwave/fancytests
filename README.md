@@ -27,7 +27,10 @@ controllo il PDF e spiego cosa cambiare.
 Quindi non serve conoscere LaTeX nel dettaglio.
 
 **Nota:** il pacchetto LaTeX agevola l'impaginazione, non la scrittura degli esercizi.
-La qualità degli esercizi prodotti con un assistente AI dipende dal modello, dal prompt e dagli esempi forniti — e conviene sempre rileggere tutto (comprese le soluzioni) prima di stampare.
+La qualità e l'affidabilità di ciò che ottieni dipendono molto dal modello scelto (i
+modelli più avanzati, pensati per il ragionamento, sono molto affidabili e sbagliano
+raramente, mentre quelli più veloci e leggeri richiedono più attenzione), dal prompt e
+dagli esempi forniti. Vale comunque sempre la pena dare una riletta prima di stampare.
 
 Per questo nella cartella [`style-guides/`](style-guides/) ho raccolto le guide
 stilistiche e gli esempi reali che descrivono come scrivo le mie verifiche: prove
@@ -123,8 +126,18 @@ Se preferisci una simulazione impaginata come una vera verifica:
 3. Compila il file su Overleaf o TeXlyre (vedi [Compilare il PDF online](#compilare-il-pdf-online-senza-installare-latex)). Per ottenere la copia con le soluzioni
    e correggerti da solo, aggiungi l'opzione `answers` a `\usepackage[answers]{fancytests}`.
 
-*Ricorda:* controlla sempre le soluzioni generate dall'AI con spirito critico — ogni tanto fa
-errori di calcolo o di ragionamento. Se qualcosa non torna, verifica i passaggi o chiedi in classe.
+**Due consigli utili sulle soluzioni:**
+- **Affidabilità e modello:** quanto sono affidabili le soluzioni dipende molto dal modello
+  che stai usando. I modelli più avanzati (in particolare quelli pensati per il
+  ragionamento, spesso disponibili con limiti giornalieri o nei piani a pagamento) sono
+  molto affidabili e sbagliano di rado, mentre i modelli più veloci e leggeri possono
+  commettere errori di calcolo o di ragionamento. Leggi comunque sempre i passaggi con
+  spirito critico e chiedi in classe se qualcosa non ti torna.
+- **Metodi diversi da quelli visti in classe:** l'AI potrebbe risolvere un esercizio con
+  tecniche o passaggi diversi da quelli che usiamo a lezione. Vedere strade alternative va
+  benissimo ed è spesso utile per capire meglio, ma puoi sempre chiederle di adattare la
+  soluzione alle tue esigenze (per esempio usando il metodo visto in classe o spiegando un
+  passaggio più lentamente).
 
 ## Compilare il PDF online (senza installare LaTeX)
 
