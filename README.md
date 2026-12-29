@@ -1,11 +1,11 @@
 # fancytests
 
-Insegno matematica e fisica alle superiori e questo è il pacchetto LaTeX con cui
-preparo le mie verifiche. Lo uso tutti i giorni e lo modifico quando mi serve qualcosa.
+Insegno matematica e fisica alle superiori e questo è il pacchetto LaTeX che uso
+ogni settimana per impaginare le mie verifiche.
 
-![Una verifica di fisica e la copia del docente](docs/anteprima.png)
+![Una verifica di fisica e la copia del docente](docs/anteprima.webp)
 
-Dallo stesso file escono la verifica, le copie con risposte mescolate e numeri diversi,
+Da un unico file ottieni la verifica, le copie con risposte mescolate e numeri diversi,
 la versione ridotta per studenti con DSA e la copia con le soluzioni. I punteggi si
 sommano da soli.
 
@@ -13,16 +13,30 @@ Qualche esempio: [matematica](examples/01-verifica-matematica.pdf),
 [fisica](examples/02-verifica-fisica.pdf), [fisica con le
 soluzioni](examples/02-verifica-fisica-docente.pdf).
 
-## Usarlo con un'AI
+*Sei uno studente e vuoi allenarti con simulazioni di verifica? Vai a
+[Per gli studenti](#per-gli-studenti-allenarsi-con-lai).*
 
-Di solito non scrivo il LaTeX a mano: chiedo la verifica a un assistente AI, guardo il
-PDF e gli dico cosa cambiare. Per esempio:
+## Come usarlo con un'AI
 
-> Prepara una verifica di fisica di un'ora per la 3G sui principi della dinamica: 4 quiz,
-> uno con una figura, e 2 problemi, 18 punti in tutto. Fai anche la versione DSA.
+Ultimamente non scrivo più il LaTeX a mano: descrivo la verifica a un assistente AI,
+controllo il PDF e spiego cosa cambiare.
 
-Quindi non serve conoscere LaTeX. Serve però rileggere tutto prima di stampare, perché
-ogni tanto sbaglia, anche nelle soluzioni. E niente dati degli studenti in chat.
+> Prepara una verifica di fisica di un'ora per la 3G sui principi della dinamica: 18 punti in tutto.
+> Fai anche la versione DSA. Includi i seguenti esercizi: ...
+
+Quindi non serve conoscere LaTeX nel dettaglio.
+
+**Nota:** il pacchetto LaTeX agevola l'impaginazione, non la scrittura degli esercizi.
+La qualità degli esercizi prodotti con un assistente AI dipende dal modello, dal prompt e dagli esempi forniti — e conviene sempre rileggere tutto (comprese le soluzioni) prima di stampare.
+
+Per questo nella cartella [`style-guides/`](style-guides/) ho raccolto anche le guide
+stilistiche e gli esempi reali che uso per far scrivere all'AI verifiche nel mio stile
+(puoi usarli così come sono oppure come base per il tuo):
+
+| Materia | Guida (IT) | Guida (EN) | Banca esempi |
+|---|---|---|---|
+| Matematica | [`math-style-it.md`](style-guides/math-style-it.md) | [`math-style-en.md`](style-guides/math-style-en.md) | [`math-examples.md`](style-guides/math-examples.md) |
+| Fisica | [`physics-style-it.md`](style-guides/physics-style-it.md) | [`physics-style-en.md`](style-guides/physics-style-en.md) | [`physics-examples.md`](style-guides/physics-examples.md) |
 
 ### Sul tuo computer, con Claude o Antigravity
 
@@ -55,8 +69,43 @@ git la ignora. Per aggiornare fancytests, chiedilo all'assistente.
 
 Con Claude, ChatGPT, Gemini o altri: allega
 [`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md), che
-spiega come funziona fancytests, e chiedi la verifica. Poi copia la risposta su Overleaf
-o TeXlyre.
+spiega come funziona fancytests (e, se vuoi, una delle guide in [`style-guides/`](style-guides/)),
+e chiedi la verifica. Poi copia la risposta su Overleaf o TeXlyre.
+
+## Per gli studenti: allenarsi con l'AI
+
+Puoi usare questo repository con qualsiasi assistente AI (Gemini, ChatGPT, Claude…)
+per generare simulazioni di verifica nello stile delle mie prove e allenarti sugli
+argomenti che ti servono.
+
+### Direttamente in chat (senza LaTeX)
+
+È il modo più veloce per fare esercizio subito:
+
+1. Scarica o copia la guida della materia ([`math-style-it.md`](style-guides/math-style-it.md)
+   oppure [`physics-style-it.md`](style-guides/physics-style-it.md)) — e, se vuoi un risultato
+   ancora più fedele, aggiungi anche la banca esempi ([`math-examples.md`](style-guides/math-examples.md)
+   o [`physics-examples.md`](style-guides/physics-examples.md)).
+2. Allega i file in chat e scrivi un prompt indicando classe e argomenti, per esempio:
+
+   > Segui rigorosamente la guida stilistica e gli esempi allegati. Genera una simulazione di
+   > verifica da un'ora di Matematica per la 4ª superiore su logaritmi ed equazioni
+   > esponenziali e logaritmiche. Non darmi subito le soluzioni: le chiederò dopo aver provato
+   > a svolgerla, oppure correggimi un esercizio alla volta.
+
+### Come PDF stile verifica (con LaTeX)
+
+Se preferisci stampare una vera simulazione impaginata in PDF:
+
+1. Allega in chat la guida stilistica della materia insieme a
+   [`AI-GUIDE.md`](https://github.com/Bradwave/fancytests/raw/main/AI-GUIDE.md).
+2. Chiedi all'AI di generare il file `.tex` della verifica con le soluzioni dentro gli ambienti
+   `solution`.
+3. Compila il file su Overleaf o TeXlyre (vedi sotto). Per ottenere la copia con le soluzioni
+   e correggerti da solo, aggiungi l'opzione `answers` a `\usepackage[answers]{fancytests}`.
+
+*Ricorda:* controlla sempre le soluzioni generate dall'AI con spirito critico — ogni tanto fa
+errori di calcolo o di ragionamento. Se qualcosa non torna, verifica i passaggi o chiedi in classe.
 
 ## Online, senza installare niente
 
@@ -144,7 +193,9 @@ versione 1.x, leggi [come passare alla 2.0.0](MIGRATION.md).
 
 Ho scritto a mano la prima versione, che si chiamava `fancylessons`. Poi l'ho riscritta
 insieme a [Claude](https://www.anthropic.com/claude) (Anthropic), che ha scritto e provato
-gran parte del nuovo codice seguendo le mie indicazioni.
+gran parte del nuovo codice seguendo le mie indicazioni. Le guide stilistiche, le banche
+esempi e gli aggiornamenti a questo README sono stati realizzati insieme a Google
+Antigravity (Gemini Neon).
 
 Si può usare, modificare e condividere: la licenza è la [LPPL 1.3c](LICENSE).
 
