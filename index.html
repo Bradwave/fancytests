@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Scrivi una verifica come testo semplice e ottieni il PDF, con copie diverse, soluzioni e versione DSA. Tutto nel browser.">
+    <title>fancytests</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="app/css/style.css">
+    <link rel="stylesheet" href="app/css/view.css">
+    <link rel="stylesheet" href="app/css/dropdown.css">
+    <link rel="stylesheet" href="app/css/editor.css">
+    <script src="app/js/view.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+
+<body>
+    <script src="app/js/texts.js"></script>
+    <script src="app/js/ui.js"></script>
+
+    <header class="topbar">
+        <button type="button" id="toggle-sidebar-btn" class="icon-btn" aria-controls="main-sidebar"><svg class="ic"><use href="#i-panel"></use></svg></button>
+        <svg class="logo"><use href="#logo-fancytests"></use></svg>
+        <h1>fancytests</h1>
+        <nav><a href="https://bradwave.github.io/">bradwave.github.io</a></nav>
+        <button type="button" id="lang-btn" class="icon-btn lang" data-title="language"></button>
+        <button type="button" id="theme-toggle" class="icon-btn" data-title="theme"><svg class="ic moon"><use href="#i-moon"></use></svg><svg class="ic sun"><use href="#i-sun"></use></svg></button>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar" id="main-sidebar">
+            <section class="box writing">
+                <div class="box-head">
+                    <h2 data-t="text"></h2>
+                    <select id="examples" data-label="examples"></select>
+                    <button type="button" class="btn" id="open-btn" data-title="openHint"><svg class="ic"><use href="#i-open"></use></svg><span data-t="open"></span></button>
+                    <button type="button" class="btn" id="save-btn" data-title="saveHint"><svg class="ic"><use href="#i-save"></use></svg><span data-t="save"></span></button>
+                    <button type="button" class="btn" id="ask-btn" data-title="askHint"><svg class="ic"><use href="#i-robot"></use></svg><span data-t="ask"></span></button>
+                </div>
+                <div class="pieces" id="pieces">
+                    <button type="button" class="btn" data-piece="exercise"><svg class="ic"><use href="#i-exercise"></use></svg><span data-t="exercise"></span></button>
+                    <button type="button" class="btn" data-piece="question"><svg class="ic"><use href="#i-question"></use></svg><span data-t="question"></span></button>
+                    <button type="button" class="btn" data-piece="choices"><svg class="ic"><use href="#i-choices"></use></svg><span data-t="choices"></span></button>
+                    <button type="button" class="btn" data-piece="solution"><svg class="ic"><use href="#i-solution"></use></svg><span data-t="solution"></span></button>
+                    <button type="button" class="btn" data-piece="graph"><svg class="ic"><use href="#i-graph"></use></svg><span data-t="graph"></span></button>
+                    <button type="button" class="btn" data-piece="chance" data-title="chanceHint"><svg class="ic"><use href="#i-chance"></use></svg><span data-t="chance"></span></button>
+                </div>
+                <div class="editor" id="editor">
+                    <div class="editor-inside">
+                        <pre id="colours" aria-hidden="true"></pre>
+                        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" data-label="text"></textarea>
+                    </div>
+                </div>
+                <div class="warnings" id="warnings" role="status" hidden></div>
+            </section>
+
+            <section class="box">
+                <div class="box-head"><h2 data-t="heading"></h2></div>
+                <div class="box-body in-two">
+                    <label class="row"><span data-t="class"></span><input type="text" data-key="class" maxlength="20" spellcheck="false"></label>
+                    <label class="row"><span data-t="date"></span><input type="text" data-key="date" maxlength="30" spellcheck="false"></label>
+                    <div class="row"><span data-t="subject"></span>
+                        <div class="choice" id="subject">
+                            <button type="button" class="btn" data-value="math" data-t="math"></button>
+                            <button type="button" class="btn" data-value="physics" data-t="physics"></button>
+                        </div>
+                    </div>
+                    <div class="row"><span data-t="labels"></span>
+                        <div class="choice" id="labels">
+                            <button type="button" class="btn" data-value="letters" data-title="labelsLetters">A)</button>
+                            <button type="button" class="btn boxed" data-value="boxed" data-title="labelsBoxed"><i>A</i></button>
+                            <button type="button" class="btn full" data-value="box" data-title="labelsBox"><i>A</i></button>
+                        </div>
+                    </div>
+                    <label class="row"><span data-t="copies"></span><input type="range" id="copies" min="1" max="30" step="1"><span class="val" id="copies-val"></span></label>
+                    <div class="checks">
+                        <label data-title="gridHint"><input type="checkbox" id="grid"><span data-t="grid"></span></label>
+                        <label data-title="timingHint"><input type="checkbox" id="timing"><span data-t="timing"></span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box" data-about>
+                <div class="box-head"><h2 data-t="about"></h2></div>
+                <div class="box-body about" id="about"></div>
+            </section>
+        </aside>
+
+        <main>
+            <div class="views">
+                <div class="choice" id="version">
+                    <button type="button" class="btn" data-value="student" data-t="student"></button>
+                    <button type="button" class="btn" data-value="teacher" data-t="teacher" data-title="teacherHint"></button>
+                    <button type="button" class="btn" data-value="reduced" data-t="reduced" data-title="reducedHint"></button>
+                </div>
+                <span class="says" id="says" role="status"></span>
+                <div class="outs">
+                    <button type="button" class="btn" id="tex-btn" data-title="texHint">.tex</button>
+                    <button type="button" class="btn" id="typ-btn" data-title="typHint">.typ</button>
+                    <button type="button" class="main-btn" id="pdf-btn" disabled><svg class="ic"><use href="#i-save"></use></svg>PDF</button>
+                </div>
+            </div>
+            <div class="desk box" id="desk" tabindex="0" data-label="sheet"></div>
+        </main>
+    </div>
+    <input type="file" id="file-in" accept=".md,.txt,.markdown,text/plain" hidden>
+
+    <script src="app/js/dropdown.js"></script>
+    <script src="app/js/expr.js"></script>
+    <script src="app/js/read.js"></script>
+    <script src="app/js/typst.js"></script>
+    <script src="app/js/latex.js"></script>
+    <script src="app/js/editor.js"></script>
+    <script defer src="app/js/main.js"></script>
+</body>
+
+</html>

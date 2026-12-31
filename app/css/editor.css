@@ -1,0 +1,317 @@
+/* What is only of fancytests: the text on the left, the sheet on the right */
+
+.app-container {
+    grid-template-columns: minmax(24rem, 46%) minmax(0, 1fr);
+}
+
+.sidebar > .box {
+    width: calc(max(24rem, 46vw) - 2 * var(--gap));
+}
+
+/* ---- The text ---- */
+
+.writing {
+    display: flex;
+    flex: 1 0 18rem;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.sidebar .writing {
+    flex: 1 1 0;
+    min-height: 16rem;
+}
+
+.writing .box-head h2 {
+    margin-right: auto;
+}
+
+.writing .box-head {
+    gap: 0.35rem;
+}
+
+.writing .box-head .btn,
+.pieces .btn,
+.outs .btn {
+    flex: none;
+    padding: 0 0.5rem;
+}
+
+.writing .dropdown {
+    width: 7.5rem;
+}
+
+.pieces {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.1rem 0.4rem 0.5rem var(--inset);
+}
+
+.pieces .ic {
+    color: var(--accent);
+}
+
+/* The coloured text is under the one that is typed, letter for letter: same font, same width */
+.editor {
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--border);
+    overflow: hidden scroll;
+    cursor: text;
+}
+
+.editor-inside {
+    position: relative;
+    min-height: 100%;
+}
+
+.editor pre,
+.editor textarea {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.7rem 0.6rem 2rem var(--inset);
+    border: 0;
+    background: none;
+    font: 0.8rem/1.6 var(--mono);
+    font-variant-ligatures: none;
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.editor pre {
+    min-height: 100%;
+    color: var(--text);
+}
+
+.editor textarea {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    resize: none;
+    overflow: hidden;
+    outline: 0;
+    color: transparent;
+    caret-color: var(--accent);
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.editor textarea::selection {
+    background: var(--accent-wash);
+    color: transparent;
+}
+
+.editor textarea:hover,
+.editor textarea:focus-visible {
+    border: 0;
+    outline: 0;
+    background: none;
+}
+
+.editor b {
+    color: var(--ink);
+}
+
+.editor i {
+    font-style: normal;
+    color: var(--muted);
+}
+
+.editor u {
+    text-decoration: none;
+    color: var(--accent);
+}
+
+.editor s {
+    text-decoration: none;
+    box-shadow: inset 0 -1px var(--second);
+}
+
+/* What does not add up, line by line */
+.warnings {
+    flex: none;
+    max-height: 6.5rem;
+    border-top: 1px solid var(--border);
+    overflow: hidden auto;
+}
+
+.warnings button {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    width: 100%;
+    padding: 0.2rem 0.6rem 0.2rem var(--inset);
+    text-align: left;
+    font: 0.75rem/1.5 var(--mono);
+    color: var(--muted);
+}
+
+.warnings button b {
+    font-weight: 400;
+    color: var(--second);
+}
+
+.warnings button:hover {
+    background: var(--accent-wash);
+    color: var(--accent);
+}
+
+/* ---- The heading ---- */
+
+.in-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem 1.2rem;
+}
+
+.in-two .row {
+    grid-template-columns: 3.8rem minmax(0, 1fr);
+}
+
+.in-two .row:has(.val) {
+    grid-template-columns: 3.8rem minmax(0, 1fr) 1.6rem;
+}
+
+.in-two input[type="text"] {
+    width: 100%;
+}
+
+.boxed i,
+.full i {
+    padding: 0.1rem 0.25rem;
+    border: 1px solid currentColor;
+    font: 700 0.65rem/1 var(--mono);
+}
+
+.full i {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+
+/* ---- The sheet ---- */
+
+.outs {
+    display: flex;
+    flex: none;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+.outs .btn,
+.outs .main-btn {
+    min-height: 1.9rem;
+}
+
+.outs .main-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 5.4rem;
+    margin: 0;
+}
+
+.desk {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--gap);
+    min-height: 0;
+    border: 0;
+    overflow: hidden scroll;
+}
+
+.desk canvas {
+    display: block;
+    flex: none;
+    width: 100%;
+    max-width: 62rem;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+}
+
+.desk .wait {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    align-content: center;
+    gap: 0.6rem;
+    padding: 1rem;
+    text-align: center;
+    font: 0.8rem/1.6 var(--mono);
+    color: var(--muted);
+}
+
+.desk.old canvas {
+    border-color: var(--second);
+}
+
+@media (max-width: 1200px) and (min-width: 769px) {
+    .writing .box-head .btn span {
+        display: none;
+    }
+
+    .in-two {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar > .box {
+        width: auto;
+    }
+
+    .in-two {
+        grid-template-columns: 1fr;
+    }
+
+    .writing .box-head .btn span,
+    .writing .box-head h2,
+    #typ-btn,
+    .views .says,
+    .topbar nav {
+        display: none;
+    }
+
+    .topbar h1 {
+        flex: 1;
+    }
+
+    .sidebar:has(> .tabs) > .writing.writing > .box-head {
+        display: flex;
+    }
+
+    .writing .dropdown {
+        flex: 1;
+    }
+
+    .views {
+        gap: 0.4rem;
+    }
+
+    .views .btn {
+        padding: 0 0.45rem;
+    }
+
+    .outs .main-btn {
+        width: 4.2rem;
+    }
+
+    /* smaller than this, a phone zooms into what is being typed */
+    .editor pre,
+    .editor textarea {
+        font-size: 16px;
+    }
+}

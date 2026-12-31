@@ -1,0 +1,709 @@
+/* In the style of bradwave.github.io, as the other apps */
+
+@font-face {
+    font-family: "Space Grotesk";
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/SpaceGrotesk-Variable.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Space Mono";
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/SpaceMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Space Mono";
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/SpaceMono-Bold.woff2") format("woff2");
+}
+
+/* The script draws the plots with these colours: keep them as #RRGGBB */
+:root {
+    color-scheme: light;
+    --bg: #FFFFFF;
+    --border: #DEE0E1;
+    --muted: #585B5F;
+    --text: #15181A;
+    --ink: #05080A;
+    --accent: #0F6CB8;
+    --accent-wash: #E6F2FC;
+    --on-accent: #FFFFFF;
+    --second: #B01A00;
+    --thumb: #A9ADB2;
+    --moon: block;
+    --sun: none;
+    --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+    --gap: 0.65rem;
+    --inset: 0.85rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #111315;
+        --border: #2A2E33;
+        --muted: #9BA0A6;
+        --text: #E6E8EB;
+        --ink: #FFFFFF;
+        --accent: #5FAAF0;
+        --accent-wash: #10283D;
+        --on-accent: #111315;
+        --second: #FF523D;
+        --thumb: #565C64;
+        --moon: none;
+        --sun: block;
+    }
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111315;
+    --border: #2A2E33;
+    --muted: #9BA0A6;
+    --text: #E6E8EB;
+    --ink: #FFFFFF;
+    --accent: #5FAAF0;
+    --accent-wash: #10283D;
+    --on-accent: #111315;
+    --second: #FF523D;
+    --thumb: #565C64;
+    --moon: none;
+    --sun: block;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 "Space Grotesk", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--accent);
+}
+
+button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Scrollbars: a thin square bar, no track */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    min-height: 2.5rem;
+    border: 3px solid transparent;
+    background: var(--thumb) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+    background-color: var(--accent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--thumb) transparent;
+    }
+}
+
+/* Icons */
+.ic {
+    display: block;
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: square;
+}
+
+.flip {
+    transform: rotate(180deg);
+}
+
+.icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid transparent;
+    color: var(--muted);
+}
+
+.icon-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+}
+
+/* The label of an icon, under the pointer */
+.tip {
+    position: fixed;
+    inset: auto;
+    max-width: min(18rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    font: 0.72rem/1.4 var(--mono);
+    color: var(--ink);
+    pointer-events: none;
+}
+
+/* Top strip */
+.topbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem calc(var(--gap) + 0.4rem) 0.55rem var(--gap);
+    border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+    font-size: 0.95rem;
+}
+
+.topbar nav {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    margin-left: 0.25rem;
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--border);
+    font: 0.75rem/1.5 var(--mono);
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.topbar nav .ic {
+    width: 18px;
+    height: 18px;
+}
+
+.logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+#toggle-sidebar-btn .ic {
+    width: 17px;
+    height: 17px;
+}
+
+.moon {
+    display: var(--moon);
+}
+
+.sun {
+    display: var(--sun);
+}
+
+.pane {
+    fill: var(--pane, none);
+}
+
+#toggle-sidebar-btn[aria-expanded="true"] {
+    --pane: currentColor;
+}
+
+/* Layout: controls and plots are the same boxes on one grid */
+.app-container {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    min-height: 0;
+}
+
+body:not(.sidebar-collapsed) .plots-wrapper {
+    padding-left: 0;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    padding: var(--gap) 0 var(--gap) var(--gap);
+    overflow: hidden auto;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: var(--gap);
+}
+
+.sidebar::-webkit-scrollbar-track {
+    margin-block: calc(var(--gap) - 3px);
+}
+
+/* Fixed width, so the scrollbar sits in the gap and moves nothing */
+.sidebar > .box {
+    width: calc(22rem - 2 * var(--gap));
+}
+
+.sidebar-collapsed .app-container {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar-collapsed .sidebar {
+    display: none;
+}
+
+.box {
+    flex: none;
+    min-width: 0;
+    border: 1px solid var(--border);
+}
+
+.box-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.1rem;
+    padding: 0 0.4rem 0 var(--inset);
+}
+
+.box-body {
+    padding: 0.1rem var(--inset) var(--inset);
+}
+
+/* Controls */
+.section-header-collapsible {
+    justify-content: space-between;
+    padding-right: 0.72rem;
+    text-align: left;
+}
+
+.section-header-collapsible:focus-visible {
+    outline-offset: -2px;
+}
+
+.section-header-collapsible:hover * {
+    color: var(--accent);
+}
+
+.dropdown-icon {
+    color: var(--muted);
+}
+
+.dropdown-icon.collapsed {
+    transform: rotate(-90deg);
+}
+
+.collapsible-content {
+    display: none;
+}
+
+.collapsible-content.expanded {
+    display: block;
+}
+
+/* One row: label, control, value */
+.row {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr) 4.3rem;
+    align-items: center;
+    gap: 0 0.7rem;
+    min-height: 1.6rem;
+    font: 0.75rem/1.4 var(--mono);
+    color: var(--muted);
+}
+
+/* An icon as a label, with a short word where it needs one */
+.sign {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.sign .ic {
+    width: 16px;
+    height: 16px;
+}
+
+.val {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.choice {
+    display: flex;
+    grid-column: 2 / -1;
+}
+
+.btn {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 1.65rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--border);
+    font: 0.75rem/1 var(--mono);
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.btn .ic {
+    width: 12px;
+    height: 12px;
+}
+
+.btn .ic:only-child {
+    width: 15px;
+    height: 15px;
+}
+
+.btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.choice .btn + .btn {
+    margin-left: -1px;
+}
+
+.choice .btn:hover,
+.choice .btn[aria-pressed="true"] {
+    position: relative;
+    z-index: 1;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+}
+
+.buttons.three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.buttons.four {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.7rem;
+    margin-top: 0.35rem;
+    font: 0.75rem/1.4 var(--mono);
+    color: var(--muted);
+}
+
+.checks label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.6rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.checks label:hover {
+    color: var(--ink);
+}
+
+.about {
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.about p {
+    margin: 0 0 0.7rem;
+}
+
+.about p:last-child {
+    margin: 0;
+}
+
+.about b,
+.about kbd {
+    color: var(--ink);
+}
+
+.about kbd {
+    font: 0.75rem var(--mono);
+}
+
+/* As wide as the control of a row and its value */
+.in-column {
+    width: calc(100% - 5.3rem);
+    margin-left: 5.3rem;
+}
+
+/* Sliders and checkboxes */
+input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 11px;
+    height: 11px;
+    background: var(--accent);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 11px;
+    height: 11px;
+    border: 0;
+    border-radius: 0;
+    background: var(--accent);
+}
+input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    border: 1px solid var(--muted);
+    cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+/* The menu of dropdown.js in a row of the controls */
+.row > .dropdown {
+    grid-column: 2 / -1;
+}
+
+/* Fields */
+select,
+textarea,
+input[type="text"],
+input[type="number"] {
+    min-width: 0;
+    width: 100%;
+    height: 1.65rem;
+    padding: 0 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg);
+    font: 0.75rem/1.4 var(--mono);
+    color: var(--ink);
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+textarea {
+    display: block;
+    height: 4.6rem;
+    padding: 0.4rem 0.45rem;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+}
+
+select:hover,
+textarea:hover,
+input[type="text"]:hover,
+input[type="number"]:hover {
+    border-color: var(--accent);
+}
+
+select:focus-visible,
+textarea:focus-visible,
+input[type="text"]:focus-visible,
+input[type="number"]:focus-visible {
+    border-color: var(--accent);
+    outline-offset: -1px;
+    outline-width: 1px;
+}
+
+/* ---- Obfusca ---- */
+
+#toggle-sidebar-btn::after {
+    content: attr(data-word) !important;
+}
+
+.topbar .lang {
+    width: auto;
+    padding: 0 0.4rem;
+    font: 0.75rem/1 var(--mono);
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+    min-height: 0;
+    padding: var(--gap);
+}
+
+body:not(.sidebar-collapsed) main {
+    padding-left: 0;
+}
+
+.row.wide {
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+}
+
+
+
+
+
+/* No room is kept for it before there is a file */
+
+
+/* The one thing to press. It fills up while it works, without shades */
+.main-btn {
+    width: 100%;
+    min-height: 2.4rem;
+    margin-top: 0.7rem;
+    border: 1px solid var(--accent);
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 / var(--done, 100%) 100%;
+    font: 700 0.8rem/1 var(--mono);
+    color: var(--on-accent);
+}
+
+.main-btn:hover:not(:disabled) {
+    background: var(--bg);
+    color: var(--accent);
+}
+
+.main-btn.working {
+    color: var(--ink);
+}
+
+:disabled {
+    cursor: default;
+}
+
+:disabled:not(.main-btn.working) {
+    opacity: 0.4;
+}
+
+/* Views of the work: the pages, the names, the files */
+.views {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.views .choice .btn {
+    flex: none;
+    min-height: 1.9rem;
+    padding: 0 0.9rem;
+}
+
+.says {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 0.75rem/1.4 var(--mono);
+    color: var(--muted);
+}
+
+/* Nothing open yet */
+
+
+
+
+
+
+.dropping main {
+    outline: 2px dashed var(--accent);
+    outline-offset: -6px;
+}

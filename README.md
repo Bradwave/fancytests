@@ -139,6 +139,32 @@ Se preferisci una simulazione impaginata come una vera verifica:
   soluzione alle tue esigenze (per esempio usando il metodo visto in classe o spiegando un
   passaggio più lentamente).
 
+## Nel browser, scrivendo testo semplice
+
+Apri [bradwave.github.io/fancytests](https://bradwave.github.io/fancytests/): scrivi la verifica a sinistra come testo
+semplice e a destra vedi subito il foglio, da scaricare in PDF. Non serve installare niente e il testo resta sul tuo
+dispositivo.
+
+```
+# Logaritmi
+classe: 4M
+materia: matematica
+copie: 2
+
+## in 2 colonne: Risolvi le seguenti equazioni.
+
+- $3^x = 9$ (1 pt)
+  > $x = 2$.
+- $\log_2 x = {n = 3..6}$ (1 pt, **, no dsa)
+  > $x = {= 2^n}$.
+```
+
+Il pulsante *per l'AI* copia le istruzioni da dare a un assistente, che scriverà la verifica in questo formato.
+
+Il PDF del browser è composto con [Typst](https://typst.app), usando [`typst/fancytests.typ`](typst/fancytests.typ): è la
+versione Typst di questo pacchetto, più piccola, e puoi usarla anche da sola. Se vuoi continuare con LaTeX, scarica il
+`.tex`: funziona con `fancytests.sty`.
+
 ## Compilare il PDF online (senza installare LaTeX)
 
 Serve un solo file: [`fancytests.sty`](https://github.com/Bradwave/fancytests/raw/main/fancytests.sty).
@@ -166,7 +192,7 @@ la verifica resta sul tuo computer.
 2. Scegli un motore **BusyTeX**. Quelli SwiftLaTeX sono troppo vecchi.
 
 Funziona meglio con Chrome o Edge. I progetti stanno nel browser: ogni tanto
-esportane una copia. Con fancytests non l'ho ancora provato.
+esportane una copia. La prima volta scarica circa 175 MB.
 
 ## Com'è fatta una verifica
 
