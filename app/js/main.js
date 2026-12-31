@@ -44,7 +44,7 @@ let drawing = 0;
 async function showPages(data) {
     const mine = ++drawing, first = !shown;
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const task = pdfjsLib.getDocument({ data: data.slice() }), pdf = await task.promise, sheets = [];
+    const task = pdfjsLib.getDocument({ data: data.slice(), isEvalSupported: false }), pdf = await task.promise, sheets = [];
     const room = Math.min($('desk').clientWidth - 24, 990) * Math.min(devicePixelRatio, 2);
     for (let i = 1; i <= pdf.numPages && mine === drawing; i++) {
         const page = await pdf.getPage(i), plain = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.max(300, room) / plain.width });
