@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>fancytests Studio</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3Eft%3C/text%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="studio-shell">
+      <header class="titlebar" data-tauri-drag-region>
+        <div class="titlebar-left">
+          <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar (⌘B)" aria-label="Toggle Sidebar">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+              <line x1="5.5" y1="2.5" x2="5.5" y2="13.5" />
+            </svg>
+          </button>
+          <span class="brand-name">fancytests <strong>Studio</strong></span>
+        </div>
+
+        <div id="tab-bar" class="tab-bar" role="tablist"></div>
+
+        <div class="titlebar-right">
+          <button id="conceal-toggle-btn" class="pill-btn active" title="Toggle Smart Conceal / Raw TeX (⌘E)">
+            Conceal
+          </button>
+          <button id="solutions-toggle-btn" class="pill-btn active" title="Show/Hide Solutions (⌘⇧S)">
+            Solutions
+          </button>
+          <button id="save-btn" class="pill-btn" title="Save File (⌘S)" disabled>
+            Save
+          </button>
+          <button id="settings-btn" class="icon-btn" title="Workspace & AI Settings" aria-label="Settings">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <circle cx="8" cy="8" r="2.3" />
+              <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" />
+            </svg>
+          </button>
+          <button id="theme-btn" class="icon-btn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace-body">
+        <aside id="sidebar" class="sidebar">
+          <div class="sidebar-header">
+            <span class="sidebar-title">WORKSPACES</span>
+            <div class="sidebar-actions">
+              <button id="new-exam-btn" class="mini-btn" title="New .tex Exam">+ Exam</button>
+              <button id="add-workspace-btn" class="mini-btn" title="Connect Folder">+ Folder</button>
+            </div>
+          </div>
+          <div id="workspace-tree" class="workspace-tree"></div>
+          <div id="diagnostics-panel" class="diagnostics-panel" hidden>
+            <div class="diagnostics-header">
+              <span>DIAGNOSTICS</span>
+              <span id="diagnostics-count" class="badge">0</span>
+            </div>
+            <div id="diagnostics-list" class="diagnostics-list"></div>
+          </div>
+        </aside>
+
+        <main class="editor-stage">
+          <div id="preamble-bar" class="preamble-bar" hidden></div>
+          <div id="editor-container" class="editor-container">
+            <div id="empty-state" class="empty-state">
+              <div class="empty-card">
+                <h2>fancytests Studio</h2>
+                <p>Select a <code>.tex</code> exam from the sidebar or create a new one.</p>
+                <div class="shortcut-grid">
+                  <span><kbd>⌘E</kbd> Conceal / Raw TeX</span>
+                  <span><kbd>⌘⇧S</kbd> Solutions on/off</span>
+                  <span><kbd>% @ai</kbd> Inline AI scope</span>
+                  <span><kbd>⌥↑/↓</kbd> Widen/narrow scope</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span id="status-subject" class="status-pill">—</span>
+          <span id="status-scores" class="status-item">No file open</span>
+          <button id="status-diags-btn" class="status-item status-btn" title="Toggle Diagnostics">0 issues</button>
+          <span id="status-ai-comments" class="status-item"></span>
+        </div>
+        <div class="status-right">
+          <span id="status-ai-mode" class="status-pill muted" title="AI Engine Mode (Phase 2)">AI: agy acp</span>
+          <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
+        </div>
+      </footer>
+    </div>
+
+    <div id="modal-backdrop" class="modal-backdrop" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

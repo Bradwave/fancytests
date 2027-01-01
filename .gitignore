@@ -55,3 +55,11 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# --- fancytests Studio (app desktop) ----------------------------------------
+studio/node_modules/
+studio/dist/
+studio/.vite/
+studio/src-tauri/target/
+studio/src-tauri/gen/
+
