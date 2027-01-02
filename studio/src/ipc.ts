@@ -238,8 +238,13 @@ export async function getAcpStatus(): Promise<AcpRuntimeStatus> {
   return browserMock.getAcpStatus();
 }
 
-export async function setAcpConfig(configId: string, value: string): Promise<void> {
-  if (isTauriRuntime()) return invoke<void>('set_acp_config', { configId, value });
+export async function connectAcp(): Promise<AcpRuntimeStatus> {
+  if (isTauriRuntime()) return invoke<AcpRuntimeStatus>('connect_acp');
+  return browserMock.connectAcp();
+}
+
+export async function setAcpConfig(configId: string, value: string): Promise<AcpRuntimeStatus> {
+  if (isTauriRuntime()) return invoke<AcpRuntimeStatus>('set_acp_config', { configId, value });
   return browserMock.setAcpConfig(configId, value);
 }
 

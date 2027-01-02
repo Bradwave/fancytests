@@ -14,16 +14,25 @@ use tokio::sync::{oneshot, Mutex};
 
 #[derive(Debug, Error)]
 pub enum AcpError {
-    #[error("Failed to launch `{bin}`: {err}. Make sure Antigravity CLI (`agy`) is installed and signed in, or switch to External MCP mode in Settings.")]
+    #[error("Failed to launch `{bin}`: {err}. Make sure Antigravity CLI (`agy`) is installed and on PATH, or switch to External Terminal (MCP) mode.")]
     SpawnFailed { bin: String, err: String },
     #[error("ACP I/O error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("Antigravity sign-in required (ACP -32000). Run `agy` or `agy acp --login` once in your terminal to sign in with your Google Account, then click Connect again.")]
+    AuthRequired,
     #[error("ACP JSON-RPC error ({code}): {message}")]
     Rpc { code: i64, message: String },
     #[error("ACP process closed unexpectedly before responding")]
     Closed,
     #[error("ACP request timed out")]
     Timeout,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AcpOption {
+    pub value: String,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,7 +42,8 @@ pub struct AcpRuntimeStatus {
     pub session_id: Option<String>,
     pub model: Option<String>,
     pub thought_level: Option<String>,
-    pub available_models: Vec<String>,
+    pub available_models: Vec<AcpOption>,
+    pub available_thought_levels: Vec<AcpOption>,
     pub supports_load_session: bool,
     pub last_usage: Option<String>,
 }
@@ -82,7 +92,8 @@ struct LiveAcpProcess {
     supports_http_mcp: bool,
     model: Option<String>,
     thought_level: Option<String>,
-    available_models: Vec<String>,
+    available_models: Vec<AcpOption>,
+    available_thought_levels: Vec<AcpOption>,
     last_usage: Option<String>,
     last_activity: Arc<StdMutex<Instant>>,
     in_flight: Arc<AtomicBool>,
@@ -147,6 +158,7 @@ impl AcpManager {
                 model: p.model.clone(),
                 thought_level: p.thought_level.clone(),
                 available_models: p.available_models.clone(),
+                available_thought_levels: p.available_thought_levels.clone(),
                 supports_load_session: p.supports_load_session,
                 last_usage: p.last_usage.clone(),
             }
@@ -157,6 +169,7 @@ impl AcpManager {
                 model: None,
                 thought_level: None,
                 available_models: Vec::new(),
+                available_thought_levels: Vec::new(),
                 supports_load_session: true,
                 last_usage: None,
             }
@@ -245,7 +258,11 @@ impl AcpManager {
                                     .as_str()
                                     .unwrap_or("ACP error")
                                     .to_string();
-                                let _ = tx.send(Err(AcpError::Rpc { code, message }));
+                                if code == -32000 && message.to_ascii_lowercase().contains("auth") {
+                                    let _ = tx.send(Err(AcpError::AuthRequired));
+                                } else {
+                                    let _ = tx.send(Err(AcpError::Rpc { code, message }));
+                                }
                             } else {
                                 let _ = tx.send(Ok(msg.get("result").cloned().unwrap_or(Value::Null)));
                             }
@@ -316,6 +333,7 @@ impl AcpManager {
             model: None,
             thought_level: None,
             available_models: Vec::new(),
+            available_thought_levels: Vec::new(),
             last_usage: None,
             last_activity,
             in_flight,
@@ -417,32 +435,8 @@ impl AcpManager {
         proc.session_id = Some(sid.clone());
         *self.saved_session_id.lock().unwrap() = Some(sid.clone());
 
-        // Capture initial config options (model / thought_level) if advertised
-        if let Some(opts) = session_res.get("configOptions").and_then(|v| v.as_array()) {
-            for opt in opts {
-                let id = opt.get("id").and_then(|v| v.as_str()).unwrap_or("");
-                let current = opt
-                    .get("currentValue")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_string());
-                if id == "model" {
-                    proc.model = current;
-                    if let Some(arr) = opt.get("options").and_then(|v| v.as_array()) {
-                        proc.available_models = arr
-                            .iter()
-                            .filter_map(|o| {
-                                o.get("value")
-                                    .or_else(|| o.get("id"))
-                                    .and_then(|v| v.as_str())
-                                    .map(|s| s.to_string())
-                            })
-                            .collect();
-                    }
-                } else if id == "thought_level" || id == "reasoning_effort" {
-                    proc.thought_level = current;
-                }
-            }
-        }
+        // Capture real account model & thought_level catalogs advertised by `agy acp`
+        apply_session_config_options(&mut proc, &session_res);
 
         let _ = self.bridge.events.send(StudioEvent::AcpStatus {
             running: true,
@@ -454,6 +448,52 @@ impl AcpManager {
 
         *self.process.lock().await = Some(proc);
         Ok(())
+    }
+
+    /// Explicitly connect `agy acp` so the user can inspect and choose from their real account
+    /// models (e.g., Gemini Neon, Helium, Carbon, Orchestrator) and thinking levels before prompting.
+    pub async fn connect(
+        &self,
+        preferred_model: Option<&str>,
+        preferred_thought_level: Option<&str>,
+    ) -> Result<AcpRuntimeStatus, AcpError> {
+        self.ensure_session().await?;
+
+        // Re-apply saved preferences ONLY if they exist in the account's live advertised catalog
+        if let Some(pref_model) = preferred_model {
+            let valid = {
+                let guard = self.process.lock().await;
+                guard
+                    .as_ref()
+                    .map(|p| {
+                        p.model.as_deref() != Some(pref_model)
+                            && p.available_models.iter().any(|o| o.value == pref_model)
+                    })
+                    .unwrap_or(false)
+            };
+            if valid {
+                let _ = self.set_config_option("model", pref_model).await;
+            }
+        }
+        if let Some(pref_effort) = preferred_thought_level {
+            let valid = {
+                let guard = self.process.lock().await;
+                guard
+                    .as_ref()
+                    .map(|p| {
+                        p.thought_level.as_deref() != Some(pref_effort)
+                            && p.available_thought_levels
+                                .iter()
+                                .any(|o| o.value == pref_effort)
+                    })
+                    .unwrap_or(false)
+            };
+            if valid {
+                let _ = self.set_config_option("thought_level", pref_effort).await;
+            }
+        }
+
+        Ok(self.status().await)
     }
 
     /// Send a prompt turn bound to `(task_id, file_id)` and return the ACP `stopReason`.
@@ -528,12 +568,17 @@ impl AcpManager {
         Ok(())
     }
 
-    /// Update ACP session config option (`model` or `thought_level`).
-    pub async fn set_config_option(&self, config_id: &str, value: &str) -> Result<(), AcpError> {
+    /// Update ACP session config option (`model` or `thought_level`) and return refreshed status.
+    pub async fn set_config_option(
+        &self,
+        config_id: &str,
+        value: &str,
+    ) -> Result<AcpRuntimeStatus, AcpError> {
+        self.ensure_session().await?;
         let mut guard = self.process.lock().await;
         if let Some(proc) = guard.as_mut() {
             if let Some(sid) = proc.session_id.clone() {
-                let _ = send_rpc_on(
+                let resp = send_rpc_on(
                     proc,
                     "session/set_config_option",
                     json!({
@@ -544,14 +589,108 @@ impl AcpManager {
                     Duration::from_secs(10),
                 )
                 .await?;
+                apply_session_config_options(proc, &resp);
             }
             if config_id == "model" {
                 proc.model = Some(value.to_string());
-            } else if config_id == "thought_level" {
+            } else if config_id == "thought_level" || config_id == "reasoning_effort" {
                 proc.thought_level = Some(value.to_string());
             }
+            let _ = self.bridge.events.send(StudioEvent::AcpStatus {
+                running: true,
+                session_id: proc.session_id.clone(),
+                model: proc.model.clone(),
+                thought_level: proc.thought_level.clone(),
+                message: None,
+            });
         }
-        Ok(())
+        drop(guard);
+        Ok(self.status().await)
+    }
+}
+
+fn collect_acp_options(arr: &[Value], out: &mut Vec<AcpOption>) {
+    for item in arr {
+        // Grouped ACP configOptions (`{ group, name, options: [...] }`)
+        if let Some(sub) = item.get("options").and_then(|v| v.as_array()) {
+            collect_acp_options(sub, out);
+            continue;
+        }
+        if let Some(val) = item
+            .get("value")
+            .or_else(|| item.get("id"))
+            .or_else(|| item.get("modelId"))
+            .and_then(|v| v.as_str())
+        {
+            let label = item
+                .get("name")
+                .or_else(|| item.get("label"))
+                .and_then(|v| v.as_str())
+                .unwrap_or(val)
+                .to_string();
+            if !out.iter().any(|o| o.value == val) {
+                out.push(AcpOption {
+                    value: val.to_string(),
+                    label,
+                });
+            }
+        }
+    }
+}
+
+fn apply_session_config_options(proc: &mut LiveAcpProcess, payload: &Value) {
+    if let Some(opts) = payload.get("configOptions").and_then(|v| v.as_array()) {
+        let mut saw_thought_opt = false;
+        for opt in opts {
+            let id = opt.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let current = opt
+                .get("currentValue")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            if id == "model" {
+                if current.is_some() {
+                    proc.model = current;
+                }
+                if let Some(arr) = opt.get("options").and_then(|v| v.as_array()) {
+                    let mut parsed = Vec::new();
+                    collect_acp_options(arr, &mut parsed);
+                    if !parsed.is_empty() {
+                        proc.available_models = parsed;
+                    }
+                }
+            } else if id == "thought_level" || id == "reasoning_effort" {
+                saw_thought_opt = true;
+                if current.is_some() {
+                    proc.thought_level = current;
+                }
+                if let Some(arr) = opt.get("options").and_then(|v| v.as_array()) {
+                    let mut parsed = Vec::new();
+                    collect_acp_options(arr, &mut parsed);
+                    proc.available_thought_levels = parsed;
+                }
+            }
+        }
+        // Per official ACP docs, thought_level is only advertised when the active model offers effort variants
+        if !opts.is_empty() && !saw_thought_opt {
+            proc.available_thought_levels.clear();
+            proc.thought_level = None;
+        }
+    }
+
+    // Fallback: also honor ACP `models` object (`currentModelId` + `availableModels`) if present
+    if proc.available_models.is_empty() {
+        if let Some(models_obj) = payload.get("models") {
+            if let Some(cur) = models_obj.get("currentModelId").and_then(|v| v.as_str()) {
+                proc.model = Some(cur.to_string());
+            }
+            if let Some(arr) = models_obj.get("availableModels").and_then(|v| v.as_array()) {
+                let mut parsed = Vec::new();
+                collect_acp_options(arr, &mut parsed);
+                if !parsed.is_empty() {
+                    proc.available_models = parsed;
+                }
+            }
+        }
     }
 }
 
@@ -734,7 +873,18 @@ for raw in sys.stdin:
         log("session/new:" + (mcp[0]["name"] if mcp else "none"))
         send({{"jsonrpc":"2.0","id":mid,"result":{{
             "sessionId": "sess-42",
-            "configOptions": [{{"id":"model","currentValue":"gemini-pro","options":[{{"value":"gemini-pro"}}]}}]
+            "configOptions": [
+                {{"id":"model","currentValue":"gemini-neon","options":[
+                    {{"value":"gemini-neon","name":"Gemini Neon"}},
+                    {{"value":"gemini-helium","name":"Gemini Helium"}}
+                ]}},
+                {{"id":"thought_level","currentValue":"high","options":[
+                    {{"value":"low","name":"Low"}},
+                    {{"value":"medium","name":"Medium"}},
+                    {{"value":"high","name":"High"}},
+                    {{"value":"xhigh","name":"Extra"}}
+                ]}}
+            ]
         }}}})
     elif method == "session/load":
         log("session/load:" + msg.get("params", {{}}).get("sessionId", ""))
@@ -806,7 +956,11 @@ for raw in sys.stdin:
         let st = mgr.status().await;
         assert!(st.running);
         assert_eq!(st.session_id.as_deref(), Some("sess-42"));
-        assert_eq!(st.model.as_deref(), Some("gemini-pro"));
+        assert_eq!(st.model.as_deref(), Some("gemini-neon"));
+        assert_eq!(st.thought_level.as_deref(), Some("high"));
+        assert_eq!(st.available_models.len(), 2);
+        assert_eq!(st.available_models[0].label, "Gemini Neon");
+        assert_eq!(st.available_thought_levels.len(), 4);
 
         // Wait for idle reaper (~180ms) -> process reaped to 0 MB RAM!
         tokio::time::sleep(Duration::from_millis(320)).await;

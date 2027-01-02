@@ -274,12 +274,18 @@ export interface McpServerInfo {
   configSnippet: string;
 }
 
+export interface AcpOption {
+  value: string;
+  label: string;
+}
+
 export interface AcpRuntimeStatus {
   running: boolean;
   sessionId: string | null;
   model: string | null;
   thoughtLevel: string | null;
-  availableModels: string[];
+  availableModels: AcpOption[];
+  availableThoughtLevels: AcpOption[];
   supportsLoadSession: boolean;
   lastUsage: string | null;
 }

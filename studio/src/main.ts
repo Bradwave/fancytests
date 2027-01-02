@@ -8,6 +8,7 @@ import {
   addWorkspace,
   applyYjsUpdate,
   closeDoc,
+  connectAcp,
   dispatchAiTask,
   followupAiTask,
   getAcpStatus,
@@ -107,6 +108,7 @@ let acpStatus: AcpRuntimeStatus = {
   model: null,
   thoughtLevel: null,
   availableModels: [],
+  availableThoughtLevels: [],
   supportsLoadSession: true,
   lastUsage: null,
 };
@@ -268,13 +270,47 @@ function refreshAiDrawer(): void {
       onReject: (taskId) => void handleRejectTask(taskId),
       onTakeOver: (taskId) => void handleTakeOverTask(taskId),
       onDispatchAllDrafts: () => void handleDispatchAllDrafts(),
+      onConnectAcp: () => {
+        showToast('Connecting to official agy acp…', 'info', 2000);
+        void connectAcp()
+          .then((st) => {
+            acpStatus = st;
+            showToast(
+              `Connected · loaded ${st.availableModels.length} model(s) from your agy account.`,
+              'ok'
+            );
+            syncChromeToActiveTab();
+          })
+          .catch((err) => {
+            showToast(String(err), 'err', 6500);
+          });
+      },
+      onChangeAiMode: (mode) => {
+        void setAiMode(mode)
+          .then((updated) => {
+            config = updated;
+            showToast(
+              mode === 'acp'
+                ? 'AI mode: Official agy acp (lazy-spawned)'
+                : 'AI mode: External agy in Terminal (MCP-only)',
+              'ok'
+            );
+            syncChromeToActiveTab();
+          })
+          .catch((err) => showToast(String(err), 'err'));
+      },
       onSetAcpConfig: (configId, value) => {
-        void setAcpConfig(configId, value).then(() => {
-          if (configId === 'model') acpStatus.model = value;
-          if (configId === 'thought_level') acpStatus.thoughtLevel = value;
-          showToast(`Updated AI ${configId} → ${value}`, 'info');
-          refreshAiDrawer();
-        });
+        void setAcpConfig(configId, value)
+          .then((st) => {
+            acpStatus = st;
+            const label =
+              configId === 'model'
+                ? st.availableModels.find((m) => m.value === value)?.label ?? value
+                : st.availableThoughtLevels.find((t) => t.value === value)?.label ?? value;
+            showToast(`Updated ${configId === 'model' ? 'model' : 'thinking'} → ${label}`, 'info');
+            syncChromeToActiveTab();
+          })
+          .catch((err) => showToast(String(err), 'err', 5000));
       },
       onReapAcp: () => {
         void reapAcpNow().then(async () => {
@@ -689,6 +725,10 @@ function handleStudioEvent(ev: StudioEvent): void {
         thoughtLevel: ev.thoughtLevel ?? acpStatus.thoughtLevel,
       };
       syncChromeToActiveTab();
+      void getAcpStatus().then((full) => {
+        acpStatus = full;
+        syncChromeToActiveTab();
+      });
       break;
     case 'file-reloaded': {
       const tab = tabs.get(ev.fileId);

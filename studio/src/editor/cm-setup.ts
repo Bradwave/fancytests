@@ -16,6 +16,7 @@ import * as Y from 'yjs';
 import type { AiComment, AiTaskView, DocumentAst, LockView } from '../types';
 import {
   concealConfigField,
+  findEnclosingExercise,
   resolveActiveScopeForComment,
   setAnchoredScopeEffect,
   setAstEffect,
@@ -24,6 +25,7 @@ import {
   setShowSolutionsEffect,
   stepCommentScopeEffect,
   structuralConcealField,
+  toggleExerciseRevealEffect,
   viewportMathAndHighlightPlugin,
 } from './conceal-plugin';
 import {
@@ -241,6 +243,16 @@ export function createStudioEditor(
           key: 'Mod-e',
           run: () => {
             callbacks.onToggleConceal();
+            return true;
+          },
+        },
+        {
+          key: 'Alt-e',
+          run: (view) => {
+            const ast = view.state.field(concealConfigField).ast;
+            const ex = findEnclosingExercise(ast, view.state.selection.main.head);
+            if (!ex) return false;
+            view.dispatch({ effects: toggleExerciseRevealEffect.of(ex.id) });
             return true;
           },
         },

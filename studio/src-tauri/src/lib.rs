@@ -558,11 +558,27 @@ async fn get_acp_status(state: State<'_, AppState>) -> Result<AcpRuntimeStatus, 
 }
 
 #[tauri::command]
+async fn connect_acp(state: State<'_, AppState>) -> Result<AcpRuntimeStatus, String> {
+    let (pref_model, pref_effort) = {
+        let cfg = state.config.lock().map_err(|e| e.to_string())?;
+        (
+            cfg.preferred_model.clone(),
+            cfg.preferred_thought_level.clone(),
+        )
+    };
+    state
+        .acp
+        .connect(pref_model.as_deref(), pref_effort.as_deref())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn set_acp_config(
     state: State<'_, AppState>,
     config_id: String,
     value: String,
-) -> Result<(), String> {
+) -> Result<AcpRuntimeStatus, String> {
     {
         let mut cfg = state.config.lock().map_err(|e| e.to_string())?;
         if config_id == "model" {
@@ -937,6 +953,7 @@ pub fn run() {
             list_locks,
             get_mcp_info,
             get_acp_status,
+            connect_acp,
             set_acp_config,
             reap_acp_now,
             // Phase 3

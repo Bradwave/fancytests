@@ -14,6 +14,8 @@ export interface AiDrawerCallbacks {
   onReject: (taskId: string) => void;
   onTakeOver: (taskId: string) => void;
   onDispatchAllDrafts: () => void;
+  onConnectAcp: () => void;
+  onChangeAiMode: (mode: AiMode) => void;
   onSetAcpConfig: (configId: string, value: string) => void;
   onReapAcp: () => void;
   onRevertLastAi: (record: RevertAiRecord) => void;
@@ -32,77 +34,137 @@ export function renderAiDrawer(
 ): void {
   const frag = document.createDocumentFragment();
 
-  // 1. Runtime & Model Controls Card
+  // 1. Official Antigravity Connection & Live Account Model Controls
   const statusCard = document.createElement('div');
   statusCard.className = 'drawer-card';
-  const statusRow = document.createElement('div');
-  statusRow.className = 'drawer-row-between';
+
+  // Connection mode switcher (`agy acp` | `Terminal MCP`)
+  const modeRow = document.createElement('div');
+  modeRow.className = 'drawer-row-between';
+
+  const modeChoice = document.createElement('div');
+  modeChoice.className = 'choice';
+  modeChoice.setAttribute('role', 'group');
+  modeChoice.setAttribute('aria-label', 'Antigravity connection mode');
+
+  const acpBtn = document.createElement('button');
+  acpBtn.type = 'button';
+  acpBtn.className = 'btn';
+  acpBtn.setAttribute('aria-pressed', String(aiMode === 'acp'));
+  acpBtn.textContent = 'agy acp';
+  acpBtn.title = 'Official Antigravity Agent Client Protocol server (lazy-spawned, 0 MB idle)';
+  acpBtn.addEventListener('click', () => {
+    if (aiMode !== 'acp') cb.onChangeAiMode('acp');
+  });
+
+  const extBtn = document.createElement('button');
+  extBtn.type = 'button';
+  extBtn.className = 'btn';
+  extBtn.setAttribute('aria-pressed', String(aiMode === 'external-mcp'));
+  extBtn.textContent = 'Terminal MCP';
+  extBtn.title = 'Run agy yourself in Terminal and pick models via /model (Studio never spawns agy)';
+  extBtn.addEventListener('click', () => {
+    if (aiMode !== 'external-mcp') cb.onChangeAiMode('external-mcp');
+  });
+
+  modeChoice.append(acpBtn, extBtn);
 
   const statusPill = document.createElement('span');
-  statusPill.className = `status-pill${acpStatus.running ? '' : ' muted'}`;
+  statusPill.className = `status-pill${aiMode === 'acp' && acpStatus.running ? '' : ' muted'}`;
   statusPill.textContent =
     aiMode === 'external-mcp'
-      ? 'External agy (MCP-only)'
+      ? 'MCP ONLY'
       : acpStatus.running
-      ? 'ACP Connected'
-      : 'ACP Idle · 0 MB RAM';
-  statusRow.append(statusPill);
+      ? 'CONNECTED'
+      : 'IDLE · 0 MB';
 
-  if (aiMode === 'acp' && acpStatus.running) {
-    const reapBtn = document.createElement('button');
-    reapBtn.type = 'button';
-    reapBtn.className = 'mini-btn';
-    reapBtn.title = 'Terminate idle agy process now to drop AI RAM to 0 MB (session resumes automatically next turn)';
-    reapBtn.innerHTML = `${iconHtml('stop')}<span>Sleep Now</span>`;
-    reapBtn.addEventListener('click', () => cb.onReapAcp());
-    statusRow.append(reapBtn);
-  }
-  statusCard.append(statusRow);
+  modeRow.append(modeChoice, statusPill);
+  statusCard.append(modeRow);
 
   if (aiMode === 'acp') {
-    const controls = document.createElement('div');
-    controls.className = 'drawer-controls-grid';
+    if (!acpStatus.running || acpStatus.availableModels.length === 0) {
+      // Lazy 0 MB state: never invent fake hardcoded models — connect to official `agy acp` to read account catalog!
+      const connectBox = document.createElement('div');
+      connectBox.className = 'drawer-connect-box';
 
-    const modelWrap = document.createElement('label');
-    modelWrap.className = 'drawer-field';
-    modelWrap.innerHTML = '<span>Model</span>';
-    const modelSel = document.createElement('select');
-    const models = acpStatus.availableModels.length
-      ? acpStatus.availableModels
-      : ['default', 'gemini-pro', 'gemini-flash'];
-    for (const m of models) {
-      const o = document.createElement('option');
-      o.value = m;
-      o.textContent = m;
-      if ((acpStatus.model ?? 'default') === m) o.selected = true;
-      modelSel.append(o);
+      const note = document.createElement('div');
+      note.className = 'drawer-muted';
+      note.innerHTML =
+        'Models (<strong>Gemini Neon</strong>, <strong>Helium</strong>, <strong>Carbon</strong>, <strong>Orchestrator</strong>, …) are loaded directly from your signed-in <code>agy</code> account.';
+      connectBox.append(note);
+
+      const connectBtn = document.createElement('button');
+      connectBtn.type = 'button';
+      connectBtn.className = 'mini-btn';
+      connectBtn.id = 'ai-connect-btn';
+      connectBtn.innerHTML = `${iconHtml('refresh')}<span>Connect &amp; Load Account Models</span>`;
+      connectBtn.addEventListener('click', () => cb.onConnectAcp());
+      connectBox.append(connectBtn);
+
+      statusCard.append(connectBox);
+    } else {
+      const controls = document.createElement('div');
+      controls.className =
+        acpStatus.availableThoughtLevels.length > 0
+          ? 'drawer-controls-grid'
+          : 'drawer-controls-single';
+
+      const modelWrap = document.createElement('label');
+      modelWrap.className = 'drawer-field';
+      modelWrap.innerHTML = '<span>Model (from agy account)</span>';
+      const modelSel = document.createElement('select');
+      modelSel.id = 'ai-model-select';
+      for (const opt of acpStatus.availableModels) {
+        const o = document.createElement('option');
+        o.value = opt.value;
+        o.textContent = opt.label;
+        if (acpStatus.model === opt.value) o.selected = true;
+        modelSel.append(o);
+      }
+      modelSel.addEventListener('change', () => cb.onSetAcpConfig('model', modelSel.value));
+      modelWrap.append(modelSel);
+      controls.append(modelWrap);
+
+      if (acpStatus.availableThoughtLevels.length > 0) {
+        const effortWrap = document.createElement('label');
+        effortWrap.className = 'drawer-field';
+        effortWrap.innerHTML = '<span>Thinking</span>';
+        const effortSel = document.createElement('select');
+        effortSel.id = 'ai-effort-select';
+        for (const opt of acpStatus.availableThoughtLevels) {
+          const o = document.createElement('option');
+          o.value = opt.value;
+          o.textContent = opt.label;
+          if (acpStatus.thoughtLevel === opt.value) o.selected = true;
+          effortSel.append(o);
+        }
+        effortSel.addEventListener('change', () =>
+          cb.onSetAcpConfig('thought_level', effortSel.value)
+        );
+        effortWrap.append(effortSel);
+        controls.append(effortWrap);
+      }
+      statusCard.append(controls);
+
+      const footRow = document.createElement('div');
+      footRow.className = 'drawer-row-between';
+      const hint = document.createElement('span');
+      hint.className = 'drawer-safety-note';
+      hint.textContent = 'Official agy acp · auto-sleeps after 5m idle';
+      const reapBtn = document.createElement('button');
+      reapBtn.type = 'button';
+      reapBtn.className = 'mini-btn';
+      reapBtn.title = 'Stop idle agy process now to drop AI RAM to 0 MB (resumes cleanly on next prompt)';
+      reapBtn.innerHTML = `${iconHtml('stop')}<span>Sleep</span>`;
+      reapBtn.addEventListener('click', () => cb.onReapAcp());
+      footRow.append(hint, reapBtn);
+      statusCard.append(footRow);
     }
-    modelSel.addEventListener('change', () => cb.onSetAcpConfig('model', modelSel.value));
-    modelWrap.append(modelSel);
-
-    const effortWrap = document.createElement('label');
-    effortWrap.className = 'drawer-field';
-    effortWrap.innerHTML = '<span>Thinking</span>';
-    const effortSel = document.createElement('select');
-    for (const lvl of ['low', 'medium', 'high']) {
-      const o = document.createElement('option');
-      o.value = lvl;
-      o.textContent = lvl;
-      if ((acpStatus.thoughtLevel ?? 'medium') === lvl) o.selected = true;
-      effortSel.append(o);
-    }
-    effortSel.addEventListener('change', () =>
-      cb.onSetAcpConfig('thought_level', effortSel.value)
-    );
-    effortWrap.append(effortSel);
-
-    controls.append(modelWrap, effortWrap);
-    statusCard.append(controls);
   } else if (mcpInfo) {
     const extInfo = document.createElement('div');
     extInfo.className = 'drawer-ext-mcp';
     extInfo.innerHTML = `
-      <div class="drawer-muted">Studio does not spawn <code>agy</code>. Connect your interactive terminal via <code>studio-bridge</code>:</div>
+      <div class="drawer-muted">Studio does not launch <code>agy</code>. Run <code>agy</code> in your own terminal, pick any model with <code>/model</code>, and attach <code>studio-bridge</code>:</div>
       <code class="drawer-code-line">${escapeHtml(mcpInfo.url)}</code>
     `;
     const copyCfgBtn = document.createElement('button');
@@ -121,7 +183,7 @@ export function renderAiDrawer(
       const trigBtn = document.createElement('button');
       trigBtn.type = 'button';
       trigBtn.className = 'primary-btn';
-      trigBtn.style.marginTop = '6px';
+      trigBtn.style.marginTop = '4px';
       const trigDefault = `${iconHtml('copy')}<span>Copy Trigger for Terminal agy</span>`;
       trigBtn.innerHTML = trigDefault;
       trigBtn.addEventListener('click', () => {
@@ -191,7 +253,6 @@ export function renderAiDrawer(
       top.append(titleBtn, badge);
       card.append(top);
 
-      // Show conversation messages
       for (const msg of t.messages) {
         const m = document.createElement('div');
         m.className = `drawer-msg ${msg.role}`;

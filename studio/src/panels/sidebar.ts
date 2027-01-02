@@ -171,14 +171,14 @@ export function openAddWorkspaceModal(
       <label>Raw Sources Folder (Git-tracked .tex files)</label>
       <div class="modal-input-group">
         <input id="ws-src" type="text" placeholder="/Users/.../verifiche-src" />
-        <button type="button" id="browse-src" class="pill-btn">Browse…</button>
+        <button type="button" id="browse-src" class="mini-btn">Browse…</button>
       </div>
     </div>
     <div class="modal-row">
       <label>PDF Exports Folder (separate, untracked)</label>
       <div class="modal-input-group">
         <input id="ws-exp" type="text" placeholder="/Users/.../PDF-stampabili" />
-        <button type="button" id="browse-exp" class="pill-btn">Browse…</button>
+        <button type="button" id="browse-exp" class="mini-btn">Browse…</button>
       </div>
     </div>
     <div class="modal-row">
@@ -189,7 +189,7 @@ export function openAddWorkspaceModal(
       </select>
     </div>
     <div class="modal-footer">
-      <button type="button" id="modal-cancel" class="pill-btn">Cancel</button>
+      <button type="button" id="modal-cancel" class="mini-btn">Cancel</button>
       <button type="button" id="modal-save" class="primary-btn">Add Folder</button>
     </div>
   `;
@@ -280,7 +280,7 @@ export function openNewExamModal(
       </select>
     </div>
     <div class="modal-footer">
-      <button type="button" id="modal-cancel" class="pill-btn">Cancel</button>
+      <button type="button" id="modal-cancel" class="mini-btn">Cancel</button>
       <button type="button" id="modal-save" class="primary-btn">Create Exam</button>
     </div>
   `;
@@ -325,10 +325,10 @@ export function openSettingsModal(
   modal.innerHTML = `
     <h3>Studio Settings</h3>
     <div class="modal-row">
-      <label>Antigravity Connection Mode (Phase 2)</label>
+      <label>Antigravity Connection Mode</label>
       <select id="st-ai-mode">
-        <option value="acp">Official agy acp (Default · Zero Terminal · Lazy-spawned)</option>
-        <option value="external-mcp">External agy in Terminal (MCP-only · Zero Wrapping)</option>
+        <option value="acp">Official agy acp (Lazy-spawned · Account models loaded live)</option>
+        <option value="external-mcp">External agy in Terminal (MCP-only · Zero spawning)</option>
       </select>
     </div>
     <div class="modal-row">
@@ -336,7 +336,7 @@ export function openSettingsModal(
       <input type="text" value="${config.fancytestsRepoPath ?? 'Not detected'}" disabled />
     </div>
     <div class="modal-footer">
-      <button type="button" id="modal-cancel" class="pill-btn">Close</button>
+      <button type="button" id="modal-cancel" class="mini-btn">Close</button>
       <button type="button" id="modal-save" class="primary-btn">Save</button>
     </div>
   `;

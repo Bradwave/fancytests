@@ -21,6 +21,8 @@ export interface ConcealConfig {
   concealEnabled: boolean;
   showSolutions: boolean;
   preambleCollapsed: boolean;
+  /** Exercise block IDs currently toggled to raw monospace LaTeX code view */
+  revealedExercises: string[];
   /** commentId -> index into comment.scopeChain (adjusted by Alt+Up / Alt+Down) */
   scopeStepOverrides: Record<string, number>;
   /** Custom Cmd+K anchored ranges mapped automatically across document edits */
@@ -33,6 +35,7 @@ export const setAstEffect = StateEffect.define<DocumentAst | null>();
 export const setConcealEnabledEffect = StateEffect.define<boolean>();
 export const setShowSolutionsEffect = StateEffect.define<boolean>();
 export const setPreambleCollapsedEffect = StateEffect.define<boolean>();
+export const toggleExerciseRevealEffect = StateEffect.define<string>();
 export const stepCommentScopeEffect = StateEffect.define<{
   commentId: string;
   delta: number;
@@ -54,6 +57,7 @@ export const concealConfigField = StateField.define<ConcealConfig>({
     concealEnabled: true,
     showSolutions: true,
     preambleCollapsed: true,
+    revealedExercises: [],
     scopeStepOverrides: {},
     anchoredScopes: {},
     figureSvgs: {},
@@ -78,7 +82,16 @@ export const concealConfigField = StateField.define<ConcealConfig>({
       else if (eff.is(setShowSolutionsEffect)) next = { ...next, showSolutions: eff.value };
       else if (eff.is(setPreambleCollapsedEffect))
         next = { ...next, preambleCollapsed: eff.value };
-      else if (eff.is(stepCommentScopeEffect)) {
+      else if (eff.is(toggleExerciseRevealEffect)) {
+        const id = eff.value;
+        const exists = next.revealedExercises.includes(id);
+        next = {
+          ...next,
+          revealedExercises: exists
+            ? next.revealedExercises.filter((x) => x !== id)
+            : [...next.revealedExercises, id],
+        };
+      } else if (eff.is(stepCommentScopeEffect)) {
         const cur = next.scopeStepOverrides[eff.value.commentId] ?? 0;
         const clamped = Math.max(0, Math.min(eff.value.chainLen - 1, cur + eff.value.delta));
         next = {
@@ -113,7 +126,8 @@ class PillWidget extends WidgetType {
   constructor(
     private readonly html: string,
     private readonly className: string,
-    private readonly onClickPos?: number
+    private readonly onClickPos?: number,
+    private readonly revealExerciseId?: string
   ) {
     super();
   }
@@ -121,7 +135,8 @@ class PillWidget extends WidgetType {
     return (
       other.html === this.html &&
       other.className === this.className &&
-      other.onClickPos === this.onClickPos
+      other.onClickPos === this.onClickPos &&
+      other.revealExerciseId === this.revealExerciseId
     );
   }
   toDOM(view: EditorView): HTMLElement {
@@ -152,7 +167,18 @@ class PillWidget extends WidgetType {
               },
             })
           );
+        } else if (action === 'toggle-exercise-code' && target.dataset.exerciseId) {
+          view.dispatch({
+            effects: toggleExerciseRevealEffect.of(target.dataset.exerciseId),
+          });
         }
+        return;
+      }
+      if (this.revealExerciseId) {
+        e.preventDefault();
+        view.dispatch({
+          effects: toggleExerciseRevealEffect.of(this.revealExerciseId),
+        });
         return;
       }
       if (this.onClickPos !== undefined) {
@@ -166,6 +192,186 @@ class PillWidget extends WidgetType {
   }
   ignoreEvent(): boolean {
     return false;
+  }
+}
+
+/**
+ * Quiet architectural header strip placed ABOVE each \exercise / \bonusexercise.
+ * Keeps exercise number, auto-summed points, difficulty, and per-exercise Code toggle
+ * completely out of the manual prose-editing flow.
+ */
+class ExerciseHeaderWidget extends WidgetType {
+  constructor(
+    private readonly exerciseId: string,
+    private readonly label: string,
+    private readonly bonus: boolean,
+    private readonly title: string | null,
+    private readonly metaParts: string[],
+    private readonly revealed: boolean
+  ) {
+    super();
+  }
+  eq(other: ExerciseHeaderWidget): boolean {
+    return (
+      other.exerciseId === this.exerciseId &&
+      other.label === this.label &&
+      other.bonus === this.bonus &&
+      other.title === this.title &&
+      other.revealed === this.revealed &&
+      other.metaParts.join('|') === this.metaParts.join('|')
+    );
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const bar = document.createElement('div');
+    bar.className = `ft-ex-bar${this.revealed ? ' is-revealed' : ''}${this.bonus ? ' is-bonus' : ''}`;
+
+    const left = document.createElement('div');
+    left.className = 'ft-ex-bar-left';
+
+    const num = document.createElement('span');
+    num.className = `ft-ex-tag${this.bonus ? ' bonus' : ''}`;
+    num.textContent = this.label;
+    left.append(num);
+
+    if (this.title) {
+      const titleEl = document.createElement('span');
+      titleEl.className = 'ft-ex-title';
+      titleEl.textContent = this.title;
+      left.append(titleEl);
+    }
+
+    if (this.metaParts.length > 0) {
+      const meta = document.createElement('span');
+      meta.className = 'ft-ex-meta';
+      meta.textContent = this.metaParts.join(' · ');
+      left.append(meta);
+    }
+
+    const codeBtn = document.createElement('button');
+    codeBtn.type = 'button';
+    codeBtn.className = `ft-ex-code-btn${this.revealed ? ' active' : ''}`;
+    codeBtn.title = this.revealed
+      ? 'Return this exercise to concealed view (⌥E)'
+      : 'Reveal raw monospace LaTeX code for this exercise (⌥E)';
+    codeBtn.innerHTML = this.revealed
+      ? `${iconHtml('eye')}<span>Conceal</span>`
+      : `${iconHtml('code')}<span>Code</span>`;
+    codeBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      view.dispatch({ effects: toggleExerciseRevealEffect.of(this.exerciseId) });
+    });
+
+    bar.append(left, codeBtn);
+    return bar;
+  }
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+/** Refined Swiss architectural document masthead replacing \testheader[...] */
+class DocMastheadWidget extends WidgetType {
+  constructor(
+    private readonly title: string,
+    private readonly meta: string,
+    private readonly clickPos: number
+  ) {
+    super();
+  }
+  eq(other: DocMastheadWidget): boolean {
+    return other.title === this.title && other.meta === this.meta && other.clickPos === this.clickPos;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'ft-doc-masthead';
+    el.innerHTML = `<span class="ft-doc-masthead-title">${escapeHtml(this.title)}</span>${
+      this.meta ? `<span class="ft-doc-masthead-meta">${escapeHtml(this.meta)}</span>` : ''
+    }`;
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const pos = Math.min(this.clickPos + 1, view.state.doc.length);
+      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+      view.focus();
+    });
+    return el;
+  }
+}
+
+/** Compact block-level figure strip so TikZ/ftplot chips never shove question prose sideways. */
+class FigureStripWidget extends WidgetType {
+  constructor(
+    private readonly figureId: string,
+    private readonly tag: string,
+    private readonly label: string,
+    private readonly lineCount: number,
+    private readonly from: number,
+    private readonly to: number,
+    private readonly hasSvg: boolean,
+    private readonly exerciseId: string | null
+  ) {
+    super();
+  }
+  eq(other: FigureStripWidget): boolean {
+    return (
+      other.figureId === this.figureId &&
+      other.tag === this.tag &&
+      other.label === this.label &&
+      other.lineCount === this.lineCount &&
+      other.hasSvg === this.hasSvg &&
+      other.exerciseId === this.exerciseId
+    );
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'ft-fig-strip';
+
+    const info = document.createElement('span');
+    info.className = 'ft-fig-strip-info';
+    info.innerHTML = `${iconHtml('graph')}<span class="ft-fig-tag">${escapeHtml(
+      this.tag
+    )}</span><span>${escapeHtml(this.label)}</span><span class="ft-fig-lines">${
+      this.lineCount
+    }L</span>`;
+
+    const actions = document.createElement('span');
+    actions.className = 'ft-fig-strip-actions';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'ft-fig-preview-btn';
+    prevBtn.textContent = this.hasSvg ? 'Hide SVG' : 'Preview';
+    prevBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      view.dom.dispatchEvent(
+        new CustomEvent('ft-preview-figure', {
+          bubbles: true,
+          detail: { figureId: this.figureId, from: this.from, to: this.to },
+        })
+      );
+    });
+    actions.append(prevBtn);
+
+    if (this.exerciseId) {
+      const codeBtn = document.createElement('button');
+      codeBtn.type = 'button';
+      codeBtn.className = 'ft-fig-code-btn';
+      codeBtn.title = 'Reveal exercise LaTeX code to edit this figure';
+      codeBtn.innerHTML = `${iconHtml('code')}<span>Edit</span>`;
+      codeBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        view.dispatch({ effects: toggleExerciseRevealEffect.of(this.exerciseId!) });
+      });
+      actions.append(codeBtn);
+    }
+
+    row.append(info, actions);
+    return row;
+  }
+  ignoreEvent(): boolean {
+    return true;
   }
 }
 
@@ -218,7 +424,7 @@ class PreambleFoldWidget extends WidgetType {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ft-preamble-folded';
-    btn.textContent = `Preamble (${this.lineCount} lines) · Click to unfold`;
+    btn.innerHTML = `${iconHtml('code')}<span>Preamble · ${this.lineCount} lines</span>`;
     btn.addEventListener('mousedown', (e) => {
       e.preventDefault();
       view.dispatch({ effects: setPreambleCollapsedEffect.of(false) });
@@ -261,9 +467,30 @@ function escapeHtml(s: string): string {
   );
 }
 
+function fmtPts(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
+
+/** Inclusive touch (used for inline math / formatting where adjacent cursor should reveal). */
 function selectionTouches(state: EditorState, from: number, to: number): boolean {
   for (const r of state.selection.ranges) {
     if (r.from <= to && r.to >= from) return true;
+  }
+  return false;
+}
+
+/**
+ * Strict interior touch (used for structural command heads like \exercise[...] and \itemx[...]).
+ * Placing the cursor right at the start of the question prose (r.from === hTo) does NOT
+ * blow up \itemx[pts=1, ...] in the teacher's face!
+ */
+function selectionTouchesStrict(state: EditorState, from: number, to: number): boolean {
+  for (const r of state.selection.ranges) {
+    if (r.empty) {
+      if (r.from > from && r.from < to) return true;
+    } else if (r.from < to && r.to > from) {
+      return true;
+    }
   }
   return false;
 }
@@ -275,6 +502,42 @@ function selectionTouchesLines(state: EditorState, from: number, to: number): bo
   const lStart = doc.lineAt(f).from;
   const lEnd = doc.lineAt(t).to;
   return selectionTouches(state, lStart, lEnd);
+}
+
+function sumExercisePoints(node: BlockNode): number | null {
+  if (node.kind.kind !== 'exercise') return null;
+  if (node.kind.explicitPts !== null) return node.kind.explicitPts;
+  let sum = 0;
+  let found = false;
+  const walk = (children: BlockNode[]) => {
+    for (const c of children) {
+      if (c.kind.kind === 'item' && c.kind.pts !== null) {
+        sum += c.kind.pts;
+        found = true;
+      }
+      if (c.children.length > 0) walk(c.children);
+    }
+  };
+  walk(node.children);
+  return found ? sum : null;
+}
+
+/** Find the exercise block enclosing a document offset (used by Alt+E shortcut). */
+export function findEnclosingExercise(ast: DocumentAst | null, pos: number): BlockNode | null {
+  if (!ast) return null;
+  const walk = (nodes: BlockNode[]): BlockNode | null => {
+    for (const n of nodes) {
+      if (n.kind.kind === 'exercise' && pos >= n.span.start && pos <= n.span.end) {
+        return n;
+      }
+      if (n.children.length > 0) {
+        const hit = walk(n.children);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  };
+  return walk(ast.blocks);
 }
 
 export function resolveActiveScopeForComment(
@@ -306,6 +569,40 @@ export function resolveActiveScopeForComment(
   };
 }
 
+function collectRawCodeRanges(
+  cfg: ConcealConfig,
+  docLen: number
+): Array<{ from: number; to: number }> {
+  const ranges: Array<{ from: number; to: number }> = [];
+  const ast = cfg.ast;
+  if (!ast) return ranges;
+
+  if (!cfg.preambleCollapsed && ast.preambleSpan) {
+    ranges.push({
+      from: Math.max(0, Math.min(ast.preambleSpan.start, docLen)),
+      to: Math.max(0, Math.min(ast.preambleSpan.end, docLen)),
+    });
+  }
+
+  if (cfg.revealedExercises.length > 0) {
+    const revealedSet = new Set(cfg.revealedExercises);
+    const walk = (nodes: BlockNode[]) => {
+      for (const n of nodes) {
+        if (n.kind.kind === 'exercise' && revealedSet.has(n.id)) {
+          ranges.push({
+            from: Math.max(0, Math.min(n.span.start, docLen)),
+            to: Math.max(0, Math.min(n.span.end, docLen)),
+          });
+        } else if (n.children.length > 0) {
+          walk(n.children);
+        }
+      }
+    };
+    walk(ast.blocks);
+  }
+  return ranges;
+}
+
 /* ---- Structural Conceal + % @ai Scope Decorations (StateField for multiline replace support) ---- */
 
 function buildStructuralDecorations(state: EditorState): DecorationSet {
@@ -332,19 +629,18 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
     const activeScope = resolveActiveScopeForComment(comment, cfg, docLen);
     const stepHint =
       activeScope.chainLen > 1 && !comment.explicitBlock
-        ? ` · ⌥↑↓ (${activeScope.stepIndex + 1}/${activeScope.chainLen})`
+        ? ` · ⌥↑↓ ${activeScope.stepIndex + 1}/${activeScope.chainLen}`
         : '';
     decos.push(
       Decoration.widget({
         widget: new PillWidget(
-          `<span>→ ${escapeHtml(activeScope.label)}${stepHint}</span><button type="button" class="ft-ai-run-btn" data-ft-action="dispatch-ai" data-comment-id="${escapeHtml(comment.id)}" title="Dispatch to AI (⌘↵)">${iconHtml('play')}<span>Run</span></button>`,
+          `<span class="ft-ai-scope-label">→ ${escapeHtml(activeScope.label)}${stepHint}</span><button type="button" class="ft-ai-run-btn" data-ft-action="dispatch-ai" data-comment-id="${escapeHtml(comment.id)}" title="Dispatch to AI (⌘↵)">${iconHtml('play')}<span>Run</span></button>`,
           'ft-ai-scope-chip'
         ),
         side: 1,
       }).range(cTo)
     );
 
-    // Highlight scope lines when cursor is on this comment line (or always subtly when <= 12 comments)
     if (activeScope.to > activeScope.from) {
       const startLineNo = doc.lineAt(activeScope.from).number;
       const endLineNo = doc.lineAt(Math.max(activeScope.from, activeScope.to - 1)).number;
@@ -361,25 +657,39 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
     return Decoration.set(decos, true);
   }
 
-  // 2. Fold preamble if collapsed and cursor is outside preamble
-  if (cfg.preambleCollapsed && ast.preambleSpan) {
+  // 2. Preamble: fold if collapsed, or render in monospace code style if unfolded
+  if (ast.preambleSpan) {
     const pFrom = Math.max(0, Math.min(ast.preambleSpan.start, docLen));
     const pTo = Math.max(pFrom, Math.min(ast.preambleSpan.end, docLen));
-    if (pTo > pFrom && !selectionTouches(state, pFrom, pTo)) {
-      const trimTo = pTo > pFrom && doc.sliceString(pTo - 1, pTo) === '\n' ? pTo - 1 : pTo;
-      if (trimTo > pFrom) {
-        const lines = ast.preambleSpan.endLine - ast.preambleSpan.startLine + 1;
-        decos.push(
-          Decoration.replace({
-            widget: new PreambleFoldWidget(lines),
-          }).range(pFrom, trimTo)
-        );
+    if (cfg.preambleCollapsed) {
+      if (pTo > pFrom && !selectionTouches(state, pFrom, pTo)) {
+        const trimTo = pTo > pFrom && doc.sliceString(pTo - 1, pTo) === '\n' ? pTo - 1 : pTo;
+        if (trimTo > pFrom) {
+          const lines = ast.preambleSpan.endLine - ast.preambleSpan.startLine + 1;
+          decos.push(
+            Decoration.replace({
+              widget: new PreambleFoldWidget(lines),
+            }).range(pFrom, trimTo)
+          );
+        }
+      }
+    } else if (pTo > pFrom) {
+      const sLn = doc.lineAt(pFrom).number;
+      const eLn = doc.lineAt(Math.max(pFrom, pTo - 1)).number;
+      for (let ln = sLn; ln <= eLn && ln <= doc.lines; ln++) {
+        decos.push(Decoration.line({ class: 'ft-line-code' }).range(doc.line(ln).from));
       }
     }
   }
 
+  const revealedSet = new Set(cfg.revealedExercises);
+
   // 3. Walk structural AST blocks
-  const visitBlocks = (nodes: BlockNode[], inParts: boolean) => {
+  const visitBlocks = (
+    nodes: BlockNode[],
+    inParts: boolean,
+    currentExerciseId: string | null
+  ) => {
     for (const node of nodes) {
       const from = Math.max(0, Math.min(node.span.start, docLen));
       const to = Math.max(from, Math.min(node.span.end, docLen));
@@ -388,67 +698,93 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
 
       switch (node.kind.kind) {
         case 'header': {
-          if (hTo > hFrom && !selectionTouchesLines(state, hFrom, hTo)) {
-            const title = ast.setup.title || 'Test Header';
-            const date = ast.setup.date ? ` · ${ast.setup.date}` : '';
+          if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
+            const title = ast.setup.title || 'Verifica';
+            const meta = [ast.setup.className, ast.setup.date].filter(Boolean).join(' · ');
             decos.push(
               Decoration.replace({
-                widget: new PillWidget(
-                  `<strong>${escapeHtml(title)}</strong>${escapeHtml(date)}`,
-                  'ft-footer-pill',
-                  hFrom
-                ),
+                widget: new DocMastheadWidget(title, meta, hFrom),
               }).range(hFrom, hTo)
             );
           }
           break;
         }
         case 'exercise': {
-          const line = doc.lineAt(hFrom);
-          decos.push(Decoration.line({ class: 'ft-line-exercise' }).range(line.from));
-          if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
-            const stars = node.kind.diff ? '▪'.repeat(Math.min(3, node.kind.diff)) : '';
-            const badgeText = node.kind.bonus ? 'Bonus' : `${node.kind.index}.`;
-            const extra = [
-              node.kind.title ? `<span class="ft-pill">${escapeHtml(node.kind.title)}</span>` : '',
-              stars ? `<span class="ft-pill diff">${stars}</span>` : '',
-              node.kind.motivation
-                ? `<span class="ft-pill">M:${node.kind.motivation}</span>`
-                : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            decos.push(
-              Decoration.replace({
-                widget: new PillWidget(
-                  `${badgeText}${extra ? ' ' + extra : ''}`,
-                  node.kind.bonus ? 'ft-ex-badge bonus' : 'ft-ex-badge',
-                  hFrom
-                ),
-              }).range(hFrom, hTo)
-            );
+          const isRevealed = revealedSet.has(node.id);
+          const exLine = doc.lineAt(hFrom);
+          const totalPts = sumExercisePoints(node);
+          const metaParts: string[] = [];
+          if (totalPts !== null) metaParts.push(`${fmtPts(totalPts)} pt`);
+          if (node.kind.diff) metaParts.push('▪'.repeat(Math.min(3, node.kind.diff)));
+          if (node.kind.motivation) metaParts.push(`M:${node.kind.motivation}`);
+          if (node.kind.noreduced) metaParts.push('no DSA');
+
+          // Place clean architectural exercise bar ABOVE the exercise line (never inside prose!)
+          decos.push(
+            Decoration.widget({
+              widget: new ExerciseHeaderWidget(
+                node.id,
+                node.kind.bonus ? 'BONUS' : `EX ${node.kind.index}`,
+                node.kind.bonus,
+                node.kind.title,
+                metaParts,
+                isRevealed
+              ),
+              block: true,
+              side: -1,
+            }).range(exLine.from)
+          );
+
+          if (isRevealed) {
+            // Per-exercise Reveal Code: render every line of this exercise in crisp Space Mono!
+            const sLn = doc.lineAt(from).number;
+            const eLn = doc.lineAt(Math.max(from, to - 1)).number;
+            for (let ln = sLn; ln <= eLn && ln <= doc.lines; ln++) {
+              decos.push(Decoration.line({ class: 'ft-line-code' }).range(doc.line(ln).from));
+            }
+            // Do not conceal children while revealed
+            break;
           }
-          visitBlocks(node.children, false);
+
+          // Concealed exercise: strip \exercise[...] head cleanly since the header bar owns it
+          if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
+            let replaceEnd = hTo;
+            if (replaceEnd < docLen && doc.sliceString(replaceEnd, replaceEnd + 1) === ' ') {
+              replaceEnd += 1;
+            }
+            if (doc.sliceString(replaceEnd, exLine.to).trim().length === 0) {
+              decos.push(Decoration.line({ class: 'ft-line-collapsed-tag' }).range(exLine.from));
+            }
+            decos.push(Decoration.replace({}).range(hFrom, replaceEnd));
+          }
+          visitBlocks(node.children, false, node.id);
           break;
         }
         case 'parts': {
+          const hasCustomOpts = node.kind.cols > 1 || node.kind.shuffle;
           if (hTo > hFrom && !selectionTouchesLines(state, hFrom, hTo)) {
-            const meta = [
-              node.kind.cols > 1 ? `${node.kind.cols} cols` : 'parts',
-              node.kind.shuffle ? 'shuffled' : '',
-            ]
-              .filter(Boolean)
-              .join(' · ');
-            decos.push(
-              Decoration.replace({
-                widget: new PillWidget(escapeHtml(meta), 'ft-parts-header', hFrom),
-              }).range(hFrom, hTo)
-            );
+            if (hasCustomOpts) {
+              const meta = [
+                node.kind.cols > 1 ? `${node.kind.cols} cols` : '',
+                node.kind.shuffle ? 'shuffled' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              decos.push(
+                Decoration.replace({
+                  widget: new PillWidget(escapeHtml(meta), 'ft-quiet-tag', hFrom),
+                }).range(hFrom, hTo)
+              );
+            } else {
+              decos.push(Decoration.line({ class: 'ft-line-collapsed-tag' }).range(doc.lineAt(hFrom).from));
+              decos.push(Decoration.replace({}).range(hFrom, hTo));
+            }
           }
           if (node.tailSpan) {
             const tFrom = Math.max(0, Math.min(node.tailSpan.start, docLen));
             const tTo = Math.max(tFrom, Math.min(node.tailSpan.end, docLen));
             if (tTo > tFrom && !selectionTouchesLines(state, tFrom, tTo)) {
+              decos.push(Decoration.line({ class: 'ft-line-collapsed-tag' }).range(doc.lineAt(tFrom).from));
               decos.push(Decoration.replace({}).range(tFrom, tTo));
             }
           }
@@ -460,86 +796,128 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
           for (let ln = sLn; ln <= eLn && ln <= doc.lines; ln++) {
             decos.push(Decoration.line({ class: 'ft-parts-rail' }).range(doc.line(ln).from));
           }
-          visitBlocks(node.children, true);
+          visitBlocks(node.children, true, currentExerciseId);
           break;
         }
         case 'item': {
-          // Separate inline figure={...} child if present so head replace doesn't swallow the figure card
           const inlineFig = node.children.find(
             (c) => c.kind.kind === 'figure' && c.kind.inlineOption
           );
-          if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
-            const ptsStr =
-              node.kind.pts !== null
-                ? `<span class="ft-pill pts">${node.kind.pts} pt</span>`
-                : '';
-            const stars = node.kind.diff
-              ? `<span class="ft-pill diff" title="Difficoltà ${node.kind.diff}">${'▪'.repeat(Math.min(3, node.kind.diff))}</span>`
-              : '';
-            const dsa = node.kind.noreduced ? `<span class="ft-pill nodsa">no DSA</span>` : '';
-            const lines = node.kind.motivation
-              ? `<span class="ft-pill">${node.kind.motivation} righe</span>`
-              : '';
-            const figHasSvg = inlineFig ? Boolean(cfg.figureSvgs[inlineFig.id]) : false;
-            const figChip =
-              inlineFig && inlineFig.kind.kind === 'figure'
-                ? `<span class="ft-fig-card">${iconHtml('graph')}<span class="ft-fig-tag">${
-                    inlineFig.kind.figureKind === 'ft-plot' ? 'plot' : 'TikZ'
-                  }</span>${escapeHtml(inlineFig.kind.label)} (${inlineFig.kind.lineCount}L)<button type="button" class="ft-fig-preview-btn" data-ft-action="preview-figure" data-figure-id="${escapeHtml(inlineFig.id)}" data-from="${hFrom}" data-to="${hTo}">${
-                    figHasSvg ? 'Hide' : 'Preview'
-                  }</button></span>`
-                : '';
+          const metaParts: string[] = [];
+          if (node.kind.pts !== null) metaParts.push(`${fmtPts(node.kind.pts)} pt`);
+          if (node.kind.diff) metaParts.push('▪'.repeat(Math.min(3, node.kind.diff)));
+          if (node.kind.noreduced) metaParts.push('no DSA');
+          if (node.kind.motivation) metaParts.push(`${node.kind.motivation}L`);
+
+          if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
+            // Keep ONLY the clean letter marker `a)` in front of the question prose!
+            // Zero points/difficulty/figure boxes shoving the sentence around.
+            let replaceEnd = hTo;
+            if (replaceEnd < docLen && doc.sliceString(replaceEnd, replaceEnd + 1) === ' ') {
+              replaceEnd += 1;
+            }
             decos.push(
               Decoration.replace({
                 widget: new PillWidget(
-                  `<span class="ft-item-letter">${escapeHtml(node.kind.letter)})</span>${ptsStr}${stars}${dsa}${lines}${figChip}`,
-                  'ft-item-badge',
-                  hFrom
+                  `${escapeHtml(node.kind.letter)})`,
+                  'ft-item-letter-lead',
+                  hFrom + 1
                 ),
-              }).range(hFrom, hTo)
+              }).range(hFrom, replaceEnd)
             );
+
+            // Place quiet, borderless muted metadata out of the way at end of the line
+            if (metaParts.length > 0) {
+              const headEndLine = doc.lineAt(Math.min(replaceEnd, docLen));
+              decos.push(
+                Decoration.widget({
+                  widget: new PillWidget(
+                    escapeHtml(metaParts.join(' · ')),
+                    'ft-item-meta-quiet',
+                    undefined,
+                    currentExerciseId ?? undefined
+                  ),
+                  side: 1,
+                }).range(headEndLine.to)
+              );
+            }
           }
-          if (inlineFig && inlineFig.kind.kind === 'figure' && cfg.figureSvgs[inlineFig.id]) {
+
+          // Render inline figure={...} as a clean compact block strip (never crammed inside the question line!)
+          if (inlineFig && inlineFig.kind.kind === 'figure') {
             const figLine = doc.lineAt(Math.min(hTo, docLen));
+            const hasSvg = Boolean(cfg.figureSvgs[inlineFig.id]);
             decos.push(
               Decoration.widget({
-                widget: new SvgPreviewWidget(
+                widget: new FigureStripWidget(
                   inlineFig.id,
+                  inlineFig.kind.figureKind === 'ft-plot' ? 'ftplot' : 'TikZ',
                   inlineFig.kind.label,
-                  cfg.figureSvgs[inlineFig.id]
+                  inlineFig.kind.lineCount,
+                  hFrom,
+                  hTo,
+                  hasSvg,
+                  currentExerciseId
                 ),
                 block: true,
                 side: 1,
               }).range(figLine.to)
             );
+            if (hasSvg) {
+              decos.push(
+                Decoration.widget({
+                  widget: new SvgPreviewWidget(
+                    inlineFig.id,
+                    inlineFig.kind.label,
+                    cfg.figureSvgs[inlineFig.id]
+                  ),
+                  block: true,
+                  side: 1,
+                }).range(figLine.to)
+              );
+            }
           }
+
           visitBlocks(
             node.children.filter((c) => c !== inlineFig),
-            inParts
+            inParts,
+            currentExerciseId
           );
           break;
         }
         case 'choices': {
+          const hasCustomCols = node.kind.cols > 1 || node.kind.shuffle;
           if (hTo > hFrom && !selectionTouchesLines(state, hFrom, hTo)) {
-            const label = node.kind.cols > 1 ? `choices · ${node.kind.cols} cols` : 'choices';
-            decos.push(
-              Decoration.replace({
-                widget: new PillWidget(label, 'ft-parts-header', hFrom),
-              }).range(hFrom, hTo)
-            );
+            if (hasCustomCols) {
+              const label = [
+                node.kind.cols > 1 ? `${node.kind.cols} cols` : '',
+                node.kind.shuffle ? 'shuffled' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              decos.push(
+                Decoration.replace({
+                  widget: new PillWidget(escapeHtml(label), 'ft-quiet-tag', hFrom),
+                }).range(hFrom, hTo)
+              );
+            } else {
+              decos.push(Decoration.line({ class: 'ft-line-collapsed-tag' }).range(doc.lineAt(hFrom).from));
+              decos.push(Decoration.replace({}).range(hFrom, hTo));
+            }
           }
           if (node.tailSpan) {
             const tFrom = Math.max(0, Math.min(node.tailSpan.start, docLen));
             const tTo = Math.max(tFrom, Math.min(node.tailSpan.end, docLen));
             if (tTo > tFrom && !selectionTouchesLines(state, tFrom, tTo)) {
+              decos.push(Decoration.line({ class: 'ft-line-collapsed-tag' }).range(doc.lineAt(tFrom).from));
               decos.push(Decoration.replace({}).range(tFrom, tTo));
             }
           }
-          visitBlocks(node.children, inParts);
+          visitBlocks(node.children, inParts, currentExerciseId);
           break;
         }
         case 'choice': {
-          if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
+          if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
             const icon = node.kind.correct
               ? '■'
               : node.kind.fixed
@@ -549,11 +927,11 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
               ? 'ft-choice-bullet correct'
               : 'ft-choice-bullet wrong';
             const cond = node.kind.condition
-              ? `<span class="ft-pill">if ${escapeHtml(node.kind.condition)}</span>`
+              ? `<span class="ft-quiet-tag">if ${escapeHtml(node.kind.condition)}</span>`
               : '';
             decos.push(
               Decoration.replace({
-                widget: new PillWidget(`${icon}${cond}`, cls, hFrom),
+                widget: new PillWidget(`${icon}${cond}`, cls, hFrom + 1),
               }).range(hFrom, hTo)
             );
           }
@@ -571,22 +949,22 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
                 widget: new PillWidget(
                   'Soluzione nascosta · ⌘⇧S',
                   'ft-sol-hidden',
-                  from
+                  from + 1
                 ),
               }).range(from, to)
             );
           } else {
-            if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
+            if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
               decos.push(
                 Decoration.replace({
-                  widget: new PillWidget('Soluzione', 'ft-sol-label', hFrom),
+                  widget: new PillWidget('SOL', 'ft-sol-label', hFrom + 1),
                 }).range(hFrom, hTo)
               );
             }
             if (node.tailSpan) {
               const tFrom = Math.max(0, Math.min(node.tailSpan.start, docLen));
               const tTo = Math.max(tFrom, Math.min(node.tailSpan.end, docLen));
-              if (tTo > tFrom && !selectionTouches(state, tFrom, tTo)) {
+              if (tTo > tFrom && !selectionTouchesStrict(state, tFrom, tTo)) {
                 decos.push(Decoration.replace({}).range(tFrom, tTo));
               }
             }
@@ -594,17 +972,20 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
           break;
         }
         case 'figure': {
-          if (!node.kind.inlineOption && to > from && !selectionTouches(state, from, to)) {
+          if (!node.kind.inlineOption && to > from && !selectionTouchesStrict(state, from, to)) {
             const tag = node.kind.figureKind === 'ft-plot' ? 'ftplot' : 'TikZ';
             const hasSvg = Boolean(cfg.figureSvgs[node.id]);
             decos.push(
               Decoration.replace({
-                widget: new PillWidget(
-                  `<span class="ft-fig-tag">${tag}</span> ${escapeHtml(node.kind.label)} · ${node.kind.lineCount} lines<button type="button" class="ft-fig-preview-btn" data-ft-action="preview-figure" data-figure-id="${escapeHtml(node.id)}" data-from="${from}" data-to="${to}">${
-                    hasSvg ? 'Hide' : 'Preview'
-                  }</button>`,
-                  'ft-fig-card',
-                  from
+                widget: new FigureStripWidget(
+                  node.id,
+                  tag,
+                  node.kind.label,
+                  node.kind.lineCount,
+                  from,
+                  to,
+                  hasSvg,
+                  currentExerciseId
                 ),
               }).range(from, to)
             );
@@ -626,26 +1007,26 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
           break;
         }
         case 'footer': {
-          if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
+          if (hTo > hFrom && !selectionTouchesStrict(state, hFrom, hTo)) {
             const label =
               node.kind.macroName === 'answergrid'
                 ? 'Answer Grid'
                 : `Final Score${node.kind.style ? ` · ${node.kind.style}` : ''}`;
             decos.push(
               Decoration.replace({
-                widget: new PillWidget(escapeHtml(label), 'ft-footer-pill', hFrom),
+                widget: new PillWidget(escapeHtml(label), 'ft-footer-pill', hFrom + 1),
               }).range(hFrom, hTo)
             );
           }
           break;
         }
         default:
-          visitBlocks(node.children, inParts);
+          visitBlocks(node.children, inParts, currentExerciseId);
       }
     }
   };
 
-  visitBlocks(ast.blocks, false);
+  visitBlocks(ast.blocks, false, null);
 
   return Decoration.set(decos, true);
 }
@@ -662,6 +1043,7 @@ export const structuralConcealField = StateField.define<DecorationSet>({
           e.is(setConcealEnabledEffect) ||
           e.is(setShowSolutionsEffect) ||
           e.is(setPreambleCollapsedEffect) ||
+          e.is(toggleExerciseRevealEffect) ||
           e.is(stepCommentScopeEffect) ||
           e.is(setAnchoredScopeEffect) ||
           e.is(setFigureSvgEffect)
@@ -674,13 +1056,23 @@ export const structuralConcealField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-/* ---- Viewport-only Inline KaTeX + LaTeX Token Styling (O(visible lines)!) ---- */
+/* ---- Viewport-only Inline KaTeX + Monospace LaTeX Token Styling (O(visible lines)!) ---- */
 
 function buildViewportDecorations(view: EditorView): DecorationSet {
   const state = view.state;
   const cfg = state.field(concealConfigField);
   const doc = state.doc;
+  const docLen = doc.length;
   const decos: Range<Decoration>[] = [];
+  const rawCodeRanges = collectRawCodeRanges(cfg, docLen);
+
+  const inRawCode = (pos: number): boolean => {
+    if (!cfg.concealEnabled) return true;
+    for (const r of rawCodeRanges) {
+      if (pos >= r.from && pos < r.to) return true;
+    }
+    return false;
+  };
 
   for (const { from, to } of view.visibleRanges) {
     const text = doc.sliceString(from, to);
@@ -690,7 +1082,7 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
     while (i < len) {
       const ch = text[i];
 
-      // Line comment % ...
+      // Line comment % ... (always monospace!)
       if (ch === '%' && (i === 0 || text[i - 1] !== '\\')) {
         const start = i;
         while (i < len && text[i] !== '\n') i++;
@@ -705,7 +1097,7 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
           const absFrom = from + i;
           const absTo = from + endIdx + 2;
           const inner = text.slice(i + 2, endIdx);
-          if (cfg.concealEnabled && !selectionTouches(state, absFrom, absTo)) {
+          if (!inRawCode(absFrom) && !selectionTouches(state, absFrom, absTo)) {
             const html = renderFancytestsMathToHtml(inner, true);
             if (html) {
               decos.push(
@@ -737,7 +1129,7 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
           const absFrom = from + i;
           const absTo = from + j + 1;
           const inner = text.slice(i + 1, j);
-          if (cfg.concealEnabled && !selectionTouches(state, absFrom, absTo)) {
+          if (!inRawCode(absFrom) && !selectionTouches(state, absFrom, absTo)) {
             const html = renderFancytestsMathToHtml(inner, false);
             if (html) {
               decos.push(
@@ -754,12 +1146,13 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
         }
       }
 
-      // Inline formatting macros \tbf{...}, \textbf{...}, \tit{...}, \textit{...}, \emph{...}, \red{...}, \highlight{...}
+      // LaTeX commands & inline formatting macros
       if (ch === '\\') {
         const m = text.slice(i).match(/^\\([a-zA-Z@]+\*?)/);
         if (m) {
           const cmd = m[1];
           const cmdEnd = i + m[0].length;
+          const absFrom = from + i;
           const styleClass =
             cmd === 'tbf' || cmd === 'textbf'
               ? 'ft-style-bold'
@@ -784,11 +1177,10 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
               k++;
             }
             if (depth === 0) {
-              const absFrom = from + i;
               const absTo = from + k;
               const innerFrom = from + cmdEnd + 1;
               const innerTo = from + k - 1;
-              if (cfg.concealEnabled && !selectionTouches(state, absFrom, absTo)) {
+              if (!inRawCode(absFrom) && !selectionTouches(state, absFrom, absTo)) {
                 decos.push(Decoration.replace({}).range(absFrom, innerFrom));
                 if (innerTo > innerFrom) {
                   decos.push(Decoration.mark({ class: styleClass }).range(innerFrom, innerTo));
@@ -802,9 +1194,68 @@ function buildViewportDecorations(view: EditorView): DecorationSet {
             }
           }
 
-          // Standard LaTeX command highlighting
-          decos.push(Decoration.mark({ class: 'tok-tex-cmd' }).range(from + i, from + cmdEnd));
-          i = cmdEnd;
+          // Standard LaTeX command in monospace
+          decos.push(Decoration.mark({ class: 'tok-tex-cmd' }).range(absFrom, from + cmdEnd));
+
+          // Also style any immediately following `[...]` option block in monospace so code options never render in proportional font!
+          let scan = cmdEnd;
+          if (text[scan] === '[') {
+            let depth = 1;
+            let k = scan + 1;
+            while (k < len && depth > 0 && text[k] !== '\n') {
+              if (text[k] === '\\') {
+                k += 2;
+                continue;
+              }
+              if (text[k] === '[') depth++;
+              else if (text[k] === ']') depth--;
+              k++;
+            }
+            if (depth === 0) {
+              decos.push(Decoration.mark({ class: 'tok-tex-opt' }).range(from + scan, from + k));
+              scan = k;
+            }
+          }
+
+          // For pure code commands (\begin{...}, \end{...}, \qty{...}{...}, \unit{...}, \num{...}, \useval{...}, \randint{...}),
+          // keep their `{...}` arguments in monospace too!
+          if (
+            cmd === 'begin' ||
+            cmd === 'end' ||
+            cmd === 'qty' ||
+            cmd === 'unit' ||
+            cmd === 'num' ||
+            cmd === 'useval' ||
+            cmd === 'randint' ||
+            cmd === 'inteval' ||
+            cmd === 'bonusexercisescore' ||
+            cmd === 'usepackage' ||
+            cmd === 'documentclass' ||
+            cmd === 'testsetup' ||
+            cmd === 'testheader'
+          ) {
+            while (text[scan] === '{') {
+              let depth = 1;
+              let k = scan + 1;
+              while (k < len && depth > 0 && text[k] !== '\n') {
+                if (text[k] === '\\') {
+                  k += 2;
+                  continue;
+                }
+                if (text[k] === '{') depth++;
+                else if (text[k] === '}') depth--;
+                k++;
+              }
+              if (depth === 0) {
+                decos.push(Decoration.mark({ class: 'tok-tex-opt' }).range(from + scan, from + k));
+                scan = k;
+              } else {
+                break;
+              }
+            }
+          }
+
+          i = scan;
           continue;
         }
       }
@@ -828,7 +1279,13 @@ export const viewportMathAndHighlightPlugin = ViewPlugin.fromClass(
         update.viewportChanged ||
         update.selectionSet ||
         update.transactions.some((tr) =>
-          tr.effects.some((e) => e.is(setConcealEnabledEffect) || e.is(setAstEffect))
+          tr.effects.some(
+            (e) =>
+              e.is(setConcealEnabledEffect) ||
+              e.is(setAstEffect) ||
+              e.is(setPreambleCollapsedEffect) ||
+              e.is(toggleExerciseRevealEffect)
+          )
         )
       ) {
         this.decorations = buildViewportDecorations(update.view);

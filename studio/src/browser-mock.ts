@@ -1007,8 +1007,8 @@ export const browserMock = (() => {
         type: 'acp-status',
         running: true,
         sessionId: 'preview-sess-1',
-        model: cfg.preferredModel ?? 'gemini-pro',
-        thoughtLevel: cfg.preferredThoughtLevel ?? 'medium',
+        model: cfg.preferredModel ?? 'gemini-neon',
+        thoughtLevel: cfg.preferredThoughtLevel ?? 'high',
         message: 'Connected to Antigravity ACP (preview simulation)',
       });
       locks.set(lockId, {
@@ -1191,18 +1191,63 @@ export const browserMock = (() => {
     listLocks: async (fileId?: string): Promise<LockView[]> =>
       [...locks.values()].filter((l) => !fileId || l.fileId === fileId),
     getMcpInfo: async (): Promise<McpServerInfo> => structuredClone(mcpInfo),
-    getAcpStatus: async (): Promise<AcpRuntimeStatus> => ({
-      running: acpRunning,
-      sessionId: acpRunning ? 'preview-sess-1' : null,
-      model: cfg.preferredModel ?? 'gemini-pro',
-      thoughtLevel: cfg.preferredThoughtLevel ?? 'medium',
-      availableModels: ['gemini-pro', 'gemini-flash'],
-      supportsLoadSession: true,
-      lastUsage: null,
-    }),
-    setAcpConfig: async (configId: string, value: string): Promise<void> => {
+    getAcpStatus: async (): Promise<AcpRuntimeStatus> => {
+      const activeModel = cfg.preferredModel ?? 'gemini-neon';
+      const isOrchestrator = activeModel === 'orchestrator';
+      return {
+        running: acpRunning,
+        sessionId: acpRunning ? 'preview-sess-1' : null,
+        model: acpRunning ? activeModel : null,
+        thoughtLevel: acpRunning && !isOrchestrator ? cfg.preferredThoughtLevel ?? 'high' : null,
+        availableModels: acpRunning
+          ? [
+              { value: 'gemini-neon', label: 'Gemini Neon' },
+              { value: 'gemini-helium', label: 'Gemini Helium' },
+              { value: 'gemini-carbon', label: 'Gemini Carbon' },
+              { value: 'gemini-hydrogen', label: 'Gemini Hydrogen' },
+              { value: 'orchestrator', label: 'Orchestrator' },
+            ]
+          : [],
+        availableThoughtLevels:
+          acpRunning && !isOrchestrator
+            ? [
+                { value: 'low', label: 'Low' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'high', label: 'High' },
+                { value: 'xhigh', label: 'Extra' },
+              ]
+            : [],
+        supportsLoadSession: true,
+        lastUsage: null,
+      };
+    },
+    connectAcp: async (): Promise<AcpRuntimeStatus> => {
+      acpRunning = true;
+      const st = await browserMock.getAcpStatus();
+      emit({
+        type: 'acp-status',
+        running: true,
+        sessionId: st.sessionId,
+        model: st.model,
+        thoughtLevel: st.thoughtLevel,
+        message: 'Connected to Antigravity ACP (browser preview)',
+      });
+      return st;
+    },
+    setAcpConfig: async (configId: string, value: string): Promise<AcpRuntimeStatus> => {
+      acpRunning = true;
       if (configId === 'model') cfg.preferredModel = value;
       if (configId === 'thought_level') cfg.preferredThoughtLevel = value;
+      const st = await browserMock.getAcpStatus();
+      emit({
+        type: 'acp-status',
+        running: true,
+        sessionId: st.sessionId,
+        model: st.model,
+        thoughtLevel: st.thoughtLevel,
+        message: null,
+      });
+      return st;
     },
     reapAcpNow: async (): Promise<void> => {
       acpRunning = false;
@@ -1210,8 +1255,8 @@ export const browserMock = (() => {
         type: 'acp-status',
         running: false,
         sessionId: 'preview-sess-1',
-        model: cfg.preferredModel ?? null,
-        thoughtLevel: cfg.preferredThoughtLevel ?? null,
+        model: null,
+        thoughtLevel: null,
         message: 'AI process reaped (0 MB RAM)',
       });
     },
