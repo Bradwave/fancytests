@@ -13,9 +13,10 @@ import {
 } from '@codemirror/view';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
-import type { DocumentAst } from '../types';
+import type { AiComment, AiTaskView, DocumentAst, LockView } from '../types';
 import {
   concealConfigField,
+  resolveActiveScopeForComment,
   setAnchoredScopeEffect,
   setAstEffect,
   setConcealEnabledEffect,
@@ -25,12 +26,28 @@ import {
   structuralConcealField,
   viewportMathAndHighlightPlugin,
 } from './conceal-plugin';
+import {
+  activeTasksField,
+  createInlineReviewExtension,
+  type InlineReviewCallbacks,
+} from './inline-review';
+import {
+  activeLocksField,
+  createTerritoryLockExtension,
+} from './territory-lock';
 
-export interface StudioEditorCallbacks {
+export interface StudioEditorCallbacks extends InlineReviewCallbacks {
   onSave: () => void;
   onToggleConceal: () => void;
   onToggleSolutions: () => void;
   onCursorMove: (line: number, col: number) => void;
+  onDispatchComment: (
+    comment: AiComment,
+    resolvedScope: { blockId: string; label: string; from: number; to: number }
+  ) => void;
+  onDispatchAllDrafts: () => void;
+  onBlockedEdit: (lock: LockView) => void;
+  onPreviewFigure: (figureId: string, from: number, to: number) => void;
 }
 
 export interface EditorTabInstance {
@@ -59,14 +76,12 @@ export function createStudioEditor(
   // Origin-isolated UndoManager: tracks ONLY human edits from y-codemirror (never 'remote-init' or 'ai:*').
   const undoManager = new Y.UndoManager(yText);
 
-  // Forward local human updates to Rust `yrs` authority (excluding remote-applied updates).
   const updateHandler = (update: Uint8Array, origin: unknown) => {
     if (origin === 'remote-init' || origin === 'remote-sync') return;
     onLocalYjsUpdate(update);
   };
   yDoc.on('update', updateHandler);
 
-  // Linter sourced directly from Rust DocumentAst diagnostics
   const astLinter = linter(
     (view): CmDiagnostic[] => {
       const ast = view.state.field(concealConfigField).ast;
@@ -86,7 +101,6 @@ export function createStudioEditor(
     { delay: 120 }
   );
 
-  // Step active `% @ai` scope up/down with Alt+ArrowUp / Alt+ArrowDown
   const stepScope = (view: EditorView, delta: number): boolean => {
     const cfg = view.state.field(concealConfigField);
     const ast = cfg.ast;
@@ -108,7 +122,53 @@ export function createStudioEditor(
     return true;
   };
 
-  // Cmd+K: insert `% @ai ` above current selection anchored to that exact Yjs/ChangeSet range
+  const dispatchCommentById = (view: EditorView, commentId?: string): boolean => {
+    const cfg = view.state.field(concealConfigField);
+    const ast = cfg.ast;
+    if (!ast || ast.aiComments.length === 0) return false;
+    let comment: AiComment | undefined;
+    if (commentId) {
+      comment = ast.aiComments.find((c) => c.id === commentId);
+    } else {
+      const cursorLine = view.state.doc.lineAt(view.state.selection.main.head).number;
+      comment =
+        ast.aiComments.find(
+          (c) => cursorLine >= c.commentSpan.startLine && cursorLine <= c.commentSpan.endLine
+        ) ?? ast.aiComments[0];
+    }
+    if (!comment) return false;
+    const scope = resolveActiveScopeForComment(comment, cfg, view.state.doc.length);
+    const targetBlockId =
+      comment.scopeChain[scope.stepIndex]?.blockId ?? comment.defaultTarget.blockId;
+    callbacks.onDispatchComment(comment, {
+      blockId: targetBlockId,
+      label: scope.label,
+      from: scope.from,
+      to: scope.to,
+    });
+    return true;
+  };
+
+  const acceptActiveReview = (view: EditorView): boolean => {
+    const tasks: AiTaskView[] = view.state.field(activeTasksField);
+    const ready = tasks.filter((t) => t.state === 'review-ready' && t.revisions.length > 0);
+    if (ready.length === 0) return false;
+    const pos = view.state.selection.main.head;
+    const target =
+      ready.find((t) => pos >= t.commentFrom && pos <= t.to) ?? ready[ready.length - 1];
+    callbacks.onAccept(target.taskId, null, target.stale);
+    return true;
+  };
+
+  const takeoverOnEsc = (view: EditorView): boolean => {
+    const locks = view.state.field(activeLocksField);
+    if (locks.length === 0) return false;
+    const pos = view.state.selection.main.head;
+    const overlapping = locks.find((l) => pos >= l.from && pos <= l.to) ?? locks[0];
+    callbacks.onTakeOver(overlapping.taskId);
+    return true;
+  };
+
   const anchorCommentOnSelection = (view: EditorView): boolean => {
     const sel = view.state.selection.main;
     const startLine = view.state.doc.lineAt(sel.from);
@@ -151,6 +211,18 @@ export function createStudioEditor(
       concealConfigField,
       structuralConcealField,
       viewportMathAndHighlightPlugin,
+      createTerritoryLockExtension({
+        onBlockedEdit: callbacks.onBlockedEdit,
+        onTakeOver: callbacks.onTakeOver,
+      }),
+      createInlineReviewExtension({
+        onAccept: callbacks.onAccept,
+        onFollowUp: callbacks.onFollowUp,
+        onReject: callbacks.onReject,
+        onTakeOver: callbacks.onTakeOver,
+        onSelectRevision: callbacks.onSelectRevision,
+        onRetry: callbacks.onRetry,
+      }),
       astLinter,
       yCollab(yText, null, { undoManager }),
       keymap.of([
@@ -180,6 +252,25 @@ export function createStudioEditor(
           },
         },
         {
+          key: 'Mod-Enter',
+          run: (view) => dispatchCommentById(view),
+        },
+        {
+          key: 'Mod-Shift-Enter',
+          run: () => {
+            callbacks.onDispatchAllDrafts();
+            return true;
+          },
+        },
+        {
+          key: 'Mod-y',
+          run: (view) => acceptActiveReview(view),
+        },
+        {
+          key: 'Escape',
+          run: (view) => takeoverOnEsc(view),
+        },
+        {
           key: 'Alt-ArrowUp',
           run: (view) => stepScope(view, 1),
         },
@@ -203,6 +294,19 @@ export function createStudioEditor(
   });
 
   const view = new EditorView({ state, parent });
+
+  // Handle widget button CustomEvents (`Run ⌘↵` on % @ai chip and `Preview` on TikZ/ftplot chips)
+  const onDispatchEv = (e: Event) => {
+    const detail = (e as CustomEvent<{ commentId?: string }>).detail;
+    dispatchCommentById(view, detail?.commentId);
+  };
+  const onPreviewFigEv = (e: Event) => {
+    const detail = (e as CustomEvent<{ figureId: string; from: number; to: number }>).detail;
+    if (detail) callbacks.onPreviewFigure(detail.figureId, detail.from, detail.to);
+  };
+  view.dom.addEventListener('ft-dispatch-ai', onDispatchEv);
+  view.dom.addEventListener('ft-preview-figure', onPreviewFigEv);
+
   view.dispatch({
     effects: [
       setAstEffect.of(initialAst),
@@ -218,6 +322,8 @@ export function createStudioEditor(
     undoManager,
     view,
     destroy: () => {
+      view.dom.removeEventListener('ft-dispatch-ai', onDispatchEv);
+      view.dom.removeEventListener('ft-preview-figure', onPreviewFigEv);
       yDoc.off('update', updateHandler);
       undoManager.destroy();
       view.destroy();

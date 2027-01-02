@@ -54,6 +54,10 @@ pub struct StudioConfig {
     #[serde(default)]
     pub ai_mode: AiMode,
     #[serde(default)]
+    pub preferred_model: Option<String>,
+    #[serde(default)]
+    pub preferred_thought_level: Option<String>,
+    #[serde(default)]
     pub workspaces: Vec<WorkspaceConfig>,
 }
 
@@ -75,6 +79,20 @@ impl StudioConfig {
             .unwrap_or_else(|| PathBuf::from("."))
             .join("fancytests-studio")
             .join("workspaces.json")
+    }
+
+    pub fn default_cache_dir() -> PathBuf {
+        dirs::cache_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("fancytests-studio")
+    }
+
+    pub fn workspace_cache_dir(workspace_id: &str) -> PathBuf {
+        let safe_id: String = workspace_id
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+            .collect();
+        Self::default_cache_dir().join("workspaces").join(safe_id)
     }
 
     pub fn load_or_default(path: &Path) -> Result<Self, WorkspaceError> {

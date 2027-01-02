@@ -1,6 +1,6 @@
 # fancytests Studio — Architectural Specification
 
-> **Status:** Draft v1.0 · **Scope:** Local-first native desktop co-editor for `fancytests.sty` LaTeX exams with conflict-free Antigravity AI collaboration.
+> **Status:** Implemented v1.0 (Phases 1–4) · **Scope:** Local-first native desktop co-editor for `fancytests.sty` LaTeX exams with conflict-free Antigravity AI collaboration.
 
 ---
 

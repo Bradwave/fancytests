@@ -24,6 +24,8 @@ export interface ConcealConfig {
   scopeStepOverrides: Record<string, number>;
   /** Custom Cmd+K anchored ranges mapped automatically across document edits */
   anchoredScopes: Record<string, { from: number; to: number }>;
+  /** figureId -> inline cached SVG string (toggled via Preview button) */
+  figureSvgs: Record<string, string>;
 }
 
 export const setAstEffect = StateEffect.define<DocumentAst | null>();
@@ -40,6 +42,10 @@ export const setAnchoredScopeEffect = StateEffect.define<{
   from: number;
   to: number;
 }>();
+export const setFigureSvgEffect = StateEffect.define<{
+  figureId: string;
+  svg: string | null;
+}>();
 
 export const concealConfigField = StateField.define<ConcealConfig>({
   create: () => ({
@@ -49,6 +55,7 @@ export const concealConfigField = StateField.define<ConcealConfig>({
     preambleCollapsed: true,
     scopeStepOverrides: {},
     anchoredScopes: {},
+    figureSvgs: {},
   }),
   update(value, tr) {
     let next = value;
@@ -88,6 +95,11 @@ export const concealConfigField = StateField.define<ConcealConfig>({
             [eff.value.commentId]: { from: eff.value.from, to: eff.value.to },
           },
         };
+      } else if (eff.is(setFigureSvgEffect)) {
+        const copy = { ...next.figureSvgs };
+        if (eff.value.svg === null) delete copy[eff.value.figureId];
+        else copy[eff.value.figureId] = eff.value.svg;
+        next = { ...next, figureSvgs: copy };
       }
     }
     return next;
@@ -115,18 +127,81 @@ class PillWidget extends WidgetType {
     const el = document.createElement('span');
     el.className = this.className;
     el.innerHTML = this.html;
-    if (this.onClickPos !== undefined) {
-      el.addEventListener('mousedown', (e) => {
+    el.addEventListener('mousedown', (e) => {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-ft-action]');
+      if (target) {
         e.preventDefault();
-        const pos = Math.min(this.onClickPos!, view.state.doc.length);
+        e.stopPropagation();
+        const action = target.dataset.ftAction;
+        if (action === 'dispatch-ai') {
+          view.dom.dispatchEvent(
+            new CustomEvent('ft-dispatch-ai', {
+              bubbles: true,
+              detail: { commentId: target.dataset.commentId },
+            })
+          );
+        } else if (action === 'preview-figure') {
+          view.dom.dispatchEvent(
+            new CustomEvent('ft-preview-figure', {
+              bubbles: true,
+              detail: {
+                figureId: target.dataset.figureId,
+                from: Number(target.dataset.from),
+                to: Number(target.dataset.to),
+              },
+            })
+          );
+        }
+        return;
+      }
+      if (this.onClickPos !== undefined) {
+        e.preventDefault();
+        const pos = Math.min(this.onClickPos, view.state.doc.length);
         view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
         view.focus();
-      });
-    }
+      }
+    });
     return el;
   }
   ignoreEvent(): boolean {
     return false;
+  }
+}
+
+class SvgPreviewWidget extends WidgetType {
+  constructor(
+    private readonly figureId: string,
+    private readonly label: string,
+    private readonly svg: string
+  ) {
+    super();
+  }
+  eq(other: SvgPreviewWidget): boolean {
+    return other.figureId === this.figureId && other.svg === this.svg;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'ft-svg-preview-box';
+    const head = document.createElement('div');
+    head.className = 'ft-svg-preview-head';
+    head.innerHTML = `<span>${escapeHtml(this.label)} · Cached SVG Preview</span>`;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'tab-close';
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', () => {
+      view.dispatch({ effects: setFigureSvgEffect.of({ figureId: this.figureId, svg: null }) });
+    });
+    head.append(closeBtn);
+
+    const canvas = document.createElement('div');
+    canvas.className = 'ft-svg-preview-canvas';
+    canvas.innerHTML = this.svg;
+    box.append(head, canvas);
+    return box;
+  }
+  ignoreEvent(): boolean {
+    return true;
   }
 }
 
@@ -260,7 +335,7 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
     decos.push(
       Decoration.widget({
         widget: new PillWidget(
-          `→ ${escapeHtml(activeScope.label)}${stepHint}`,
+          `<span>→ ${escapeHtml(activeScope.label)}${stepHint}</span><button type="button" class="ft-ai-run-btn" data-ft-action="dispatch-ai" data-comment-id="${escapeHtml(comment.id)}" title="Dispatch to AI (⌘↵)">Run ⌘↵</button>`,
           'ft-ai-scope-chip'
         ),
         side: 1,
@@ -403,11 +478,14 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
             const lines = node.kind.motivation
               ? `<span class="ft-pill">${node.kind.motivation} righe</span>`
               : '';
+            const figHasSvg = inlineFig ? Boolean(cfg.figureSvgs[inlineFig.id]) : false;
             const figChip =
               inlineFig && inlineFig.kind.kind === 'figure'
                 ? `<span class="ft-fig-card"><span class="ft-fig-tag">${
                     inlineFig.kind.figureKind === 'ft-plot' ? 'plot' : 'TikZ'
-                  }</span>${escapeHtml(inlineFig.kind.label)} (${inlineFig.kind.lineCount}L)</span>`
+                  }</span>${escapeHtml(inlineFig.kind.label)} (${inlineFig.kind.lineCount}L)<button type="button" class="ft-fig-preview-btn" data-ft-action="preview-figure" data-figure-id="${escapeHtml(inlineFig.id)}" data-from="${hFrom}" data-to="${hTo}">${
+                    figHasSvg ? 'Hide' : 'Preview'
+                  }</button></span>`
                 : '';
             decos.push(
               Decoration.replace({
@@ -417,6 +495,20 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
                   hFrom
                 ),
               }).range(hFrom, hTo)
+            );
+          }
+          if (inlineFig && inlineFig.kind.kind === 'figure' && cfg.figureSvgs[inlineFig.id]) {
+            const figLine = doc.lineAt(Math.min(hTo, docLen));
+            decos.push(
+              Decoration.widget({
+                widget: new SvgPreviewWidget(
+                  inlineFig.id,
+                  inlineFig.kind.label,
+                  cfg.figureSvgs[inlineFig.id]
+                ),
+                block: true,
+                side: 1,
+              }).range(figLine.to)
             );
           }
           visitBlocks(
@@ -498,14 +590,31 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
         case 'figure': {
           if (!node.kind.inlineOption && to > from && !selectionTouches(state, from, to)) {
             const tag = node.kind.figureKind === 'ft-plot' ? 'ftplot' : 'TikZ';
+            const hasSvg = Boolean(cfg.figureSvgs[node.id]);
             decos.push(
               Decoration.replace({
                 widget: new PillWidget(
-                  `<span class="ft-fig-tag">${tag}</span> ${escapeHtml(node.kind.label)} · ${node.kind.lineCount} lines · Click to edit`,
+                  `<span class="ft-fig-tag">${tag}</span> ${escapeHtml(node.kind.label)} · ${node.kind.lineCount} lines<button type="button" class="ft-fig-preview-btn" data-ft-action="preview-figure" data-figure-id="${escapeHtml(node.id)}" data-from="${from}" data-to="${to}">${
+                    hasSvg ? 'Hide' : 'Preview'
+                  }</button>`,
                   'ft-fig-card',
                   from
                 ),
               }).range(from, to)
+            );
+          }
+          if (!node.kind.inlineOption && cfg.figureSvgs[node.id]) {
+            const figLine = doc.lineAt(Math.min(to, docLen));
+            decos.push(
+              Decoration.widget({
+                widget: new SvgPreviewWidget(
+                  node.id,
+                  node.kind.label,
+                  cfg.figureSvgs[node.id]
+                ),
+                block: true,
+                side: 1,
+              }).range(figLine.to)
             );
           }
           break;
@@ -548,7 +657,8 @@ export const structuralConcealField = StateField.define<DecorationSet>({
           e.is(setShowSolutionsEffect) ||
           e.is(setPreambleCollapsedEffect) ||
           e.is(stepCommentScopeEffect) ||
-          e.is(setAnchoredScopeEffect)
+          e.is(setAnchoredScopeEffect) ||
+          e.is(setFigureSvgEffect)
       )
     ) {
       return buildStructuralDecorations(tr.state);

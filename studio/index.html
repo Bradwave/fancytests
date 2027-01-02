@@ -32,6 +32,17 @@
           <button id="solutions-toggle-btn" class="pill-btn active" title="Show/Hide Solutions (⌘⇧S)">
             Solutions
           </button>
+          <span class="titlebar-sep"></span>
+          <button id="pane-ai-btn" class="pill-btn" title="Toggle AI Co-Editing Drawer">
+            AI
+          </button>
+          <button id="pane-preview-btn" class="pill-btn" title="Toggle Lazy PDF Preview & Export (⌘P)">
+            Preview
+          </button>
+          <button id="pane-git-btn" class="pill-btn" title="Toggle Git Status, Diff & History">
+            Git
+          </button>
+          <span class="titlebar-sep"></span>
           <button id="save-btn" class="pill-btn" title="Save File (⌘S)" disabled>
             Save
           </button>
@@ -78,13 +89,29 @@
                 <div class="shortcut-grid">
                   <span><kbd>⌘E</kbd> Conceal / Raw TeX</span>
                   <span><kbd>⌘⇧S</kbd> Solutions on/off</span>
-                  <span><kbd>% @ai</kbd> Inline AI scope</span>
+                  <span><kbd>⌘↵</kbd> Dispatch % @ai</span>
                   <span><kbd>⌥↑/↓</kbd> Widen/narrow scope</span>
+                  <span><kbd>⌘P</kbd> Lazy PDF Preview</span>
+                  <span><kbd>Esc</kbd> Take Over AI lock</span>
                 </div>
               </div>
             </div>
           </div>
         </main>
+
+        <aside id="right-pane" class="right-pane" hidden>
+          <div class="right-pane-header">
+            <div class="right-pane-tabs" role="tablist">
+              <button id="rp-tab-ai" class="rp-tab" data-pane="ai" type="button">AI</button>
+              <button id="rp-tab-preview" class="rp-tab" data-pane="preview" type="button">Preview</button>
+              <button id="rp-tab-git" class="rp-tab" data-pane="git" type="button">Git</button>
+            </div>
+            <button id="close-right-pane-btn" class="tab-close" type="button" title="Close pane (releases PDF RAM)">×</button>
+          </div>
+          <div id="rp-panel-ai" class="rp-body" hidden></div>
+          <div id="rp-panel-preview" class="rp-body rp-body-flush" hidden></div>
+          <div id="rp-panel-git" class="rp-body" hidden></div>
+        </aside>
       </div>
 
       <footer class="statusbar">
@@ -95,12 +122,13 @@
           <span id="status-ai-comments" class="status-item"></span>
         </div>
         <div class="status-right">
-          <span id="status-ai-mode" class="status-pill muted" title="AI Engine Mode (Phase 2)">AI: agy acp</span>
+          <button id="status-ai-mode" class="status-pill muted status-pill-btn" title="Open AI Drawer">AI: agy acp · Idle</button>
           <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
         </div>
       </footer>
     </div>
 
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
     <div id="modal-backdrop" class="modal-backdrop" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

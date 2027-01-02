@@ -1,16 +1,30 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import * as Y from 'yjs';
+import { browserMock } from './browser-mock';
 import type {
+  AcceptResult,
+  AcpRuntimeStatus,
   AiMode,
-  BlockNode,
-  Diagnostic,
+  AiTaskView,
+  BatchExportResult,
+  CompileResult,
+  DispatchResult,
   DocSyncResult,
-  DocumentAst,
+  ExamVariant,
+  FigureSvgResult,
+  GitAiGuardWarning,
+  GitCommitEntry,
+  GitCommitResult,
+  GitWorkspaceStatus,
+  LockView,
+  McpServerInfo,
   OpenDocSnapshot,
-  ScoreSummary,
-  Span,
+  RevertAiRecord,
   StudioConfig,
+  StudioEvent,
+  SyncTexPdfTarget,
+  SyncTexSourceTarget,
   WorkspaceConfig,
   WorkspaceFileEntry,
 } from './types';
@@ -19,7 +33,21 @@ export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
-/* ---- Native Tauri IPC API ---- */
+/* ---- Event Subscription ---- */
+
+export async function subscribeStudioEvents(
+  handler: (event: StudioEvent) => void
+): Promise<() => void> {
+  if (isTauriRuntime()) {
+    const unlisten = await listen<StudioEvent>('studio://event', (ev) => {
+      handler(ev.payload);
+    });
+    return unlisten;
+  }
+  return browserMock.subscribe(handler);
+}
+
+/* ---- Phase 1: Workspace & CRDT Document IPC ---- */
 
 export async function getConfig(): Promise<StudioConfig> {
   if (isTauriRuntime()) return invoke<StudioConfig>('get_config');
@@ -116,777 +144,244 @@ export async function pickFolder(title: string): Promise<string | null> {
   return typeof selected === 'string' ? selected : null;
 }
 
-/* ---- Lightweight Browser-Only Dev Fallback (so `npm run dev` works outside Tauri too) ---- */
+/* ---- Phase 2: Conflict-Free AI Co-Editing, Locks & ACP/MCP ---- */
 
-const DEMO_PHYSICS_TEX = String.raw`\documentclass[10pt]{article}
-\usepackage[subject=physics, seed=2026]{fancytests}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\renewcommand*\familydefault{\sfdefault}
-\geometry{a4paper, top=15mm, bottom=15mm, left=17.5mm, right=17.5mm}
-\linespread{1.25}
-
-\testsetup{class=3G, dsa=none, labels=letters, mcq=margin, decimal={,}, diff-marks=teacher}
-
-\begin{document}
-
-\testheader[date=22/05/2026, title={Forze, moto ed energia}]
-
-\noindent Dove serve, usa $g = \qty{9.81}{m/s^2}$.
-
-\exercise[motivation=1] Rispondi ai seguenti quesiti (punteggio parziale per risposte errate ma motivate).
-\begin{parts}
-  % @ai change the setting from an inclined plane to a ski lift and recheck forces
-  \itemx[pts=1, diff=1, figure={%
-      \begin{tikzpicture}[scale=.95]
-        \draw[thick] (0,0) -- (4.2,0) -- (4.2,2.42) -- cycle;
-        \draw[surface] (0,0) -- (4.2,0);
-        \node[body, minimum size=6.5mm, rotate=30] (b) at (2.05,1.58) {};
-        \draw[force] (b.center) -- ++(0,-1) node[right] {$m\vb{g}$};
-      \end{tikzpicture}}]
-    Un blocco di massa $m$ è fermo su un piano inclinato. Quanto vale il modulo della forza normale esercitata dal piano?
-    \begin{choices}
-      \correct $mg \cos\theta$
-      \choice $mg \sin\theta$
-      \choice $mg \tan\theta$
-      \choice $mg$
-    \end{choices}
-    \begin{solution} La forza normale equilibra la componente del peso perpendicolare al piano. \end{solution}
-
-  \itemx[pts=1, diff=2] Una molla di costante elastica $k = \qty{200}{N/m}$ viene allungata di $\randint[n]{3}{8}\,\unit{cm}$. Quanto vale la forza elastica?
-    \begin{choices}
-      \correct $\inteval{2*\useval{n}}\,\unit{N}$
-      \choice $\inteval{20*\useval{n}}\,\unit{N}$
-      \choice $\inteval{200*\useval{n}}\,\unit{N}$
-      \choice[fixed] Nessuna delle precedenti
-    \end{choices}
-    \begin{solution} $F = kx = 200 \cdot \num{0.0\useval{n}} = \inteval{2*\useval{n}}\,\unit{N}$. \end{solution}
-\end{parts}
-
-\exercise Un'automobile di massa $\qty{1200}{kg}$ viaggia a $\qty{72}{km/h}$ su una strada orizzontale e frena in $\qty{40}{m}$ con accelerazione costante.
-\begin{parts}[cols=2, stretch=1.4]
-  \itemx[pts=1] Calcola il modulo dell'accelerazione.
-    \begin{solution} $v = \qty{20}{m/s}$; $a = \frac{v^2}{2\Delta x} = \qty{5.0}{m/s^2}$. \end{solution}
-  \itemx[pts=1.5, diff=3, noreduced] Quanto lavoro compie la forza frenante?
-    \begin{solution} $L = -\frac{1}{2}mv^2 = \qty{-2.4e5}{J}$. \end{solution}
-\end{parts}
-
-\bonusexercise In ascensore, una persona di massa $\qty{70}{kg}$ sale su una bilancia che le applica una forza di $\qty{600}{N}$. Determina modulo e verso dell'accelerazione.
-\bonusexercisescore[1]
-\begin{solution} $mg - N = ma \implies a = \qty{1.2}{m/s^2}$ verso il basso. \end{solution}
-
-\vfill
-\finalscore[style=table]
-\end{document}
-`;
-
-const DEMO_MATH_TEX = String.raw`\documentclass[10pt]{article}
-\usepackage{fancytests}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\renewcommand*\familydefault{\sfdefault}
-\geometry{a4paper, top=15mm, bottom=17mm, left=17.5mm, right=17.5mm}
-\linespread{1.25}
-
-\testsetup{class=4M, dsa=none, style=compact, labels=boxed, mcq=band, showversion, diff-marks=teacher}
-
-\begin{document}
-\newcommand{\verifica}{%
-\testheader[date=20/03/2026, title={Esponenziali e logaritmi}]
-
-\exercise Risolvi le seguenti equazioni e disequazioni.
-\begin{parts}[cols=2]
-  \itemx[pts=1] $4^x - 5 \cdot 2^x + 4 = 0$
-    \begin{solution} $t = 2^x$: $t^2 - 5t + 4 = 0 \implies x = 0 \lor x = 2$. \end{solution}
-  \itemx[pts=1, diff=2, noreduced] $\left(\dfrac{1}{2}\right)^{x^2 - 3x} \geq \dfrac{1}{16}$
-    \begin{solution} Base minore di $1$: $-1 \leq x \leq 4$. \end{solution}
-\end{parts}
-
-\exercise Rispondi ai seguenti quesiti.
-\begin{parts}
-  \itemx[pts=0.5, diff=2] Se $\log_2 a = \randint[n]{4}{7}$, quanto vale $\log_2(8a^2)$?
-    \begin{choices}
-      \correct $\inteval{3 + 2*\useval{n}}$
-      \choice $\inteval{8 + 2*\useval{n}}$
-      \choice $\inteval{6*\useval{n}}$
-      \choice $\inteval{3 + \useval{n}*\useval{n}}$
-    \end{choices}
-    \begin{solution} $\log_2 8 + 2\log_2 a = 3 + 2\cdot\useval{n}$. \end{solution}
-\end{parts}
-
-\vfill
-\answergrid
-\finalscore}
-
-\copies[seed=101]{2}{\verifica}
-\end{document}
-`;
-
-function lineOfOffset(text: string, pos: number): number {
-  let ln = 1;
-  for (let i = 0; i < pos && i < text.length; i++) if (text[i] === '\n') ln++;
-  return ln;
-}
-
-function makeSpan(text: string, start: number, end: number): Span {
-  return {
-    start,
-    end,
-    startLine: lineOfOffset(text, start),
-    endLine: lineOfOffset(text, Math.max(start, end - 1)),
-  };
-}
-
-function scanBraced(src: string, start: number): number | null {
-  if (start >= src.length || src[start] !== '{') return null;
-  let i = start;
-  let depth = 0;
-  while (i < src.length) {
-    const ch = src[i];
-    if (ch === '\\') {
-      i += 2;
-      continue;
-    }
-    if (ch === '%') {
-      while (i < src.length && src[i] !== '\n') i++;
-    } else if (ch === '{') {
-      depth++;
-    } else if (ch === '}') {
-      depth--;
-      if (depth === 0) return i + 1;
-    }
-    i++;
-  }
-  return null;
-}
-
-function scanBracketed(src: string, start: number): number | null {
-  if (start >= src.length || src[start] !== '[') return null;
-  let i = start + 1;
-  let braceDepth = 0;
-  let bracketDepth = 1;
-  while (i < src.length) {
-    const ch = src[i];
-    if (ch === '\\') {
-      i += 2;
-      continue;
-    }
-    if (ch === '%') {
-      while (i < src.length && src[i] !== '\n') i++;
-    } else if (ch === '{') {
-      braceDepth++;
-    } else if (ch === '}') {
-      braceDepth = Math.max(0, braceDepth - 1);
-    } else if (ch === '[' && braceDepth === 0) {
-      bracketDepth++;
-    } else if (ch === ']' && braceDepth === 0) {
-      bracketDepth--;
-      if (bracketDepth === 0) return i + 1;
-    }
-    i++;
-  }
-  return null;
-}
-
-function parseBalancedKv(raw?: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  if (!raw) return out;
-  let i = 0;
-  while (i < raw.length) {
-    while (i < raw.length && /[\s,]/.test(raw[i])) i++;
-    if (i >= raw.length) break;
-    if (raw[i] === '%') {
-      while (i < raw.length && raw[i] !== '\n') i++;
-      continue;
-    }
-    const kStart = i;
-    while (i < raw.length && !/[\s=,}]/.test(raw[i])) i++;
-    const key = raw.slice(kStart, i).trim();
-    while (i < raw.length && /[ \t]/.test(raw[i])) i++;
-    if (raw[i] === '=') {
-      i++;
-      while (i < raw.length && /[\s]/.test(raw[i])) i++;
-      if (raw[i] === '{') {
-        const end = scanBraced(raw, i);
-        if (end !== null) {
-          out[key] = raw.slice(i + 1, end - 1).trim();
-          i = end;
-          continue;
-        }
-      }
-      const vStart = i;
-      let bDepth = 0;
-      while (i < raw.length) {
-        if (raw[i] === '{') bDepth++;
-        else if (raw[i] === '}') bDepth = Math.max(0, bDepth - 1);
-        else if (raw[i] === ',' && bDepth === 0) break;
-        i++;
-      }
-      out[key] = raw.slice(vStart, i).trim();
-    } else if (key) {
-      out[key] = 'true';
-    }
-  }
-  return out;
-}
-
-/** Browser-only fallback parser (mirrors Rust `studio-core` AST when running `npm run dev` outside Tauri). */
-function parseFallbackAst(text: string): DocumentAst {
-  const blocks: BlockNode[] = [];
-  const diagnostics: Diagnostic[] = [];
-  const totals: ScoreSummary = {
-    fullPts: 0,
-    reducedPts: 0,
-    bonusPts: 0,
-    exerciseCount: 0,
-    itemCount: 0,
-    reducedItemCount: 0,
-    mcqCount: 0,
-  };
-
-  const pkgM = text.match(/\\usepackage(?:\[([^\]]*)\])?\{fancytests\}/);
-  const setupM = text.match(/\\testsetup\{([\s\S]*?)\}/);
-  const headerIdx = text.indexOf('\\testheader');
-  let headerSpan: Span | null = null;
-  let headerRawOpts = '';
-  if (headerIdx >= 0) {
-    let end = headerIdx + '\\testheader'.length;
-    if (text[end] === '[') {
-      const bEnd = scanBracketed(text, end);
-      if (bEnd !== null) {
-        headerRawOpts = text.slice(end + 1, bEnd - 1);
-        end = bEnd;
-      }
-    }
-    headerSpan = makeSpan(text, headerIdx, end);
-    blocks.push({
-      id: 'header',
-      kind: { kind: 'header' },
-      span: headerSpan,
-      headSpan: headerSpan,
-      tailSpan: null,
-      children: [],
+export async function dispatchAiTask(params: {
+  fileId: string;
+  commentId: string;
+  blockId: string;
+  blockLabel: string;
+  prompt: string;
+  targetFrom: number;
+  targetTo: number;
+  commentFrom: number;
+  commentTo: number;
+  closeCommentFrom?: number | null;
+  closeCommentTo?: number | null;
+}): Promise<DispatchResult> {
+  if (isTauriRuntime()) {
+    return invoke<DispatchResult>('dispatch_ai_task', {
+      fileId: params.fileId,
+      commentId: params.commentId,
+      blockId: params.blockId,
+      blockLabel: params.blockLabel,
+      prompt: params.prompt,
+      targetFrom: params.targetFrom,
+      targetTo: params.targetTo,
+      commentFrom: params.commentFrom,
+      commentTo: params.commentTo,
+      closeCommentFrom: params.closeCommentFrom ?? null,
+      closeCommentTo: params.closeCommentTo ?? null,
     });
   }
-
-  const copiesM = text.match(/\\copies(?:\[([^\]]*)\])?\{(\d+)\}\{[^}]*\}/);
-  const docBegin = text.indexOf('\\begin{document}');
-  const verificaM = text.match(/\\newcommand\{\\verifica\}\{%?\s*\n?/);
-  let preambleEnd = docBegin >= 0 ? docBegin + '\\begin{document}'.length : 0;
-  if (verificaM && verificaM.index !== undefined) {
-    preambleEnd = Math.max(preambleEnd, verificaM.index + verificaM[0].length);
-  }
-
-  const pkgKv = parseBalancedKv(pkgM?.[1]);
-  const setupKv = parseBalancedKv(setupM?.[1]);
-  const headerKv = parseBalancedKv(headerRawOpts);
-
-  // Locate \exercise and \bonusexercise
-  const exMatches: { start: number; headEnd: number; bonus: boolean; opts: string }[] = [];
-  for (const m of text.matchAll(/\\(bonusexercise|exercise)\b/g)) {
-    const start = m.index!;
-    let headEnd = start + m[0].length;
-    let opts = '';
-    if (text[headEnd] === '[') {
-      const bEnd = scanBracketed(text, headEnd);
-      if (bEnd !== null) {
-        opts = text.slice(headEnd + 1, bEnd - 1);
-        headEnd = bEnd;
-      }
-    }
-    exMatches.push({ start, headEnd, bonus: m[1] === 'bonusexercise', opts });
-  }
-
-  const footerRe = /\\(finalscore|answergrid)(?:\[([^\]]*)\])?/g;
-  const firstFooterIdx = text.search(footerRe);
-  const docEndIdx = text.indexOf('\\end{document}');
-  const bodyLimit =
-    firstFooterIdx >= 0 ? firstFooterIdx : docEndIdx >= 0 ? docEndIdx : text.length;
-
-  let exIdx = 0;
-  let bonusIdx = 0;
-  const allItems: { node: BlockNode; parentEx: BlockNode }[] = [];
-
-  const trimTrailingWs = (start: number, end: number): number => {
-    let e = end;
-    while (e > start && /\s/.test(text[e - 1])) e--;
-    return e;
-  };
-
-  for (let i = 0; i < exMatches.length; i++) {
-    const em = exMatches[i];
-    const nextStart = exMatches[i + 1]?.start ?? bodyLimit;
-    const exEnd = trimTrailingWs(em.start, nextStart);
-    if (em.bonus) bonusIdx++;
-    else exIdx++;
-    totals.exerciseCount++;
-    const kv = parseBalancedKv(em.opts);
-    const exId = em.bonus ? `bonus-${bonusIdx}` : `ex-${exIdx}`;
-    const slice = text.slice(em.start, nextStart);
-    const exChildren: BlockNode[] = [];
-
-    // Find parts environments inside exercise
-    const partsRanges: { start: number; end: number; node: BlockNode }[] = [];
-    for (const pm of slice.matchAll(/\\begin\{parts\}/g)) {
-      const pStart = em.start + pm.index!;
-      let pHeadEnd = pStart + pm[0].length;
-      let pOpts = '';
-      if (text[pHeadEnd] === '[') {
-        const bEnd = scanBracketed(text, pHeadEnd);
-        if (bEnd !== null) {
-          pOpts = text.slice(pHeadEnd + 1, bEnd - 1);
-          pHeadEnd = bEnd;
-        }
-      }
-      const endTag = '\\end{parts}';
-      const endPos = text.indexOf(endTag, pHeadEnd);
-      if (endPos >= 0 && endPos < nextStart) {
-        const pkv = parseBalancedKv(pOpts);
-        const pNode: BlockNode = {
-          id: `${exId}.parts-${partsRanges.length + 1}`,
-          kind: {
-            kind: 'parts',
-            cols: pkv.cols ? parseInt(pkv.cols, 10) || 1 : 1,
-            stretch: pkv.stretch ? parseFloat(pkv.stretch) || null : null,
-            shuffle: pkv.shuffle === 'true',
-          },
-          span: makeSpan(text, pStart, endPos + endTag.length),
-          headSpan: makeSpan(text, pStart, pHeadEnd),
-          tailSpan: makeSpan(text, endPos, endPos + endTag.length),
-          children: [],
-        };
-        partsRanges.push({ start: pStart, end: endPos + endTag.length, node: pNode });
-        exChildren.push(pNode);
-      }
-    }
-
-    // Find \itemx inside exercise using balanced bracket scanner
-    const itemStarts: { start: number; headEnd: number; opts: string }[] = [];
-    for (const im of slice.matchAll(/\\itemx\b/g)) {
-      const iStart = em.start + im.index!;
-      let iHeadEnd = iStart + im[0].length;
-      let iOpts = '';
-      if (text[iHeadEnd] === '[') {
-        const bEnd = scanBracketed(text, iHeadEnd);
-        if (bEnd !== null) {
-          iOpts = text.slice(iHeadEnd + 1, bEnd - 1);
-          iHeadEnd = bEnd;
-        }
-      }
-      itemStarts.push({ start: iStart, headEnd: iHeadEnd, opts: iOpts });
-    }
-
-    const exNode: BlockNode = {
-      id: exId,
-      kind: {
-        kind: 'exercise',
-        index: em.bonus ? bonusIdx : exIdx,
-        bonus: em.bonus,
-        diff: kv.diff ? parseInt(kv.diff, 10) : null,
-        title: kv.title ?? null,
-        motivation: kv.motivation ? parseInt(kv.motivation, 10) : null,
-        explicitPts: null,
-        noreduced: false,
-      },
-      span: makeSpan(text, em.start, exEnd),
-      headSpan: makeSpan(text, em.start, em.headEnd),
-      tailSpan: null,
-      children: exChildren,
-    };
-
-    for (let j = 0; j < itemStarts.length; j++) {
-      const it = itemStarts[j];
-      const enclosingParts = partsRanges.find((p) => it.start >= p.start && it.start < p.end);
-      const rawItemEnd = Math.min(
-        itemStarts[j + 1]?.start ?? nextStart,
-        enclosingParts ? enclosingParts.node.tailSpan!.start : nextStart
-      );
-      const itemEnd = trimTrailingWs(it.start, rawItemEnd);
-      totals.itemCount++;
-      const ikv = parseBalancedKv(it.opts);
-      const pts = ikv.pts ? parseFloat(ikv.pts) : null;
-      const noreduced = ikv.noreduced === 'true';
-      if (!noreduced && !em.bonus) totals.reducedItemCount++;
-      if (pts !== null && !Number.isNaN(pts)) {
-        if (em.bonus) totals.bonusPts += pts;
-        else {
-          totals.fullPts += pts;
-          if (!noreduced) totals.reducedPts += pts;
-        }
-      }
-
-      const itemChildren: BlockNode[] = [];
-      if (ikv.figure) {
-        const figText = ikv.figure;
-        const isPlot = figText.includes('ftplot') || figText.includes('axis');
-        const lineCount = figText.split('\n').length;
-        itemChildren.push({
-          id: `${exId}.item-${j + 1}.fig`,
-          kind: {
-            kind: 'figure',
-            figureKind: isPlot ? 'ft-plot' : 'tikz-picture',
-            label: isPlot ? 'Grafico' : 'Figura TikZ',
-            lineCount,
-            inlineOption: true,
-          },
-          span: makeSpan(text, it.start, it.headEnd),
-          headSpan: makeSpan(text, it.start, it.headEnd),
-          tailSpan: null,
-          children: [],
-        });
-      }
-
-      const itemSlice = text.slice(it.headEnd, itemEnd);
-      // Nested choices inside item
-      for (const chEnv of itemSlice.matchAll(/\\begin\{choices\}/g)) {
-        const cStart = it.headEnd + chEnv.index!;
-        let cHeadEnd = cStart + chEnv[0].length;
-        let cOpts = '';
-        if (text[cHeadEnd] === '[') {
-          const bEnd = scanBracketed(text, cHeadEnd);
-          if (bEnd !== null) {
-            cOpts = text.slice(cHeadEnd + 1, bEnd - 1);
-            cHeadEnd = bEnd;
-          }
-        }
-        const cEndTag = '\\end{choices}';
-        const cEndPos = text.indexOf(cEndTag, cHeadEnd);
-        if (cEndPos >= 0 && cEndPos < itemEnd) {
-          totals.mcqCount++;
-          const ckv = parseBalancedKv(cOpts);
-          const chChildren: BlockNode[] = [];
-          const innerChoices = text.slice(cHeadEnd, cEndPos);
-          for (const cm of innerChoices.matchAll(/\\(correct|choice)(?:\[([^\]]*)\])?/g)) {
-            const s = cHeadEnd + cm.index!;
-            const e = s + cm[0].length;
-            chChildren.push({
-              id: `ch-${s}`,
-              kind: {
-                kind: 'choice',
-                correct: cm[1] === 'correct',
-                fixed: Boolean(cm[2]?.includes('fixed')),
-                condition: null,
-                textPreview: '',
-              },
-              span: makeSpan(text, s, e),
-              headSpan: makeSpan(text, s, e),
-              tailSpan: null,
-              children: [],
-            });
-          }
-          itemChildren.push({
-            id: `${exId}.item-${j + 1}.choices`,
-            kind: {
-              kind: 'choices',
-              cols: ckv.cols ? parseInt(ckv.cols, 10) || 1 : 1,
-              shuffle: ckv.noshuffle !== 'true',
-            },
-            span: makeSpan(text, cStart, cEndPos + cEndTag.length),
-            headSpan: makeSpan(text, cStart, cHeadEnd),
-            tailSpan: makeSpan(text, cEndPos, cEndPos + cEndTag.length),
-            children: chChildren,
-          });
-        }
-      }
-
-      // Nested solutions inside item
-      for (const sm of itemSlice.matchAll(/\\begin\{solution\}([\s\S]*?)\\end\{solution\}/g)) {
-        const s = it.headEnd + sm.index!;
-        const e = s + sm[0].length;
-        itemChildren.push({
-          id: `sol-${s}`,
-          kind: { kind: 'solution' },
-          span: makeSpan(text, s, e),
-          headSpan: makeSpan(text, s, s + '\\begin{solution}'.length),
-          tailSpan: makeSpan(text, e - '\\end{solution}'.length, e),
-          children: [],
-        });
-      }
-
-      const itemNode: BlockNode = {
-        id: `${exId}.item-${j + 1}`,
-        kind: {
-          kind: 'item',
-          letter: String.fromCharCode(97 + j),
-          pts: pts !== null && !Number.isNaN(pts) ? pts : null,
-          ptsRaw: ikv.pts ?? null,
-          diff: ikv.diff ? parseInt(ikv.diff, 10) : null,
-          noreduced,
-          motivation: ikv.motivation ? parseInt(ikv.motivation, 10) : null,
-        },
-        span: makeSpan(text, it.start, itemEnd),
-        headSpan: makeSpan(text, it.start, it.headEnd),
-        tailSpan: null,
-        children: itemChildren,
-      };
-      allItems.push({ node: itemNode, parentEx: exNode });
-      if (enclosingParts) enclosingParts.node.children.push(itemNode);
-      else exChildren.push(itemNode);
-    }
-
-    // Solutions directly on exercise (e.g., bonusexercise without \itemx)
-    if (itemStarts.length === 0) {
-      for (const sm of slice.matchAll(/\\begin\{solution\}([\s\S]*?)\\end\{solution\}/g)) {
-        const s = em.start + sm.index!;
-        const e = s + sm[0].length;
-        exChildren.push({
-          id: `sol-${s}`,
-          kind: { kind: 'solution' },
-          span: makeSpan(text, s, e),
-          headSpan: makeSpan(text, s, s + '\\begin{solution}'.length),
-          tailSpan: makeSpan(text, e - '\\end{solution}'.length, e),
-          children: [],
-        });
-      }
-    }
-
-    const bonusScoreM = slice.match(/\\bonusexercisescore\[([\d.]+)\]/);
-    if (em.bonus && bonusScoreM) {
-      totals.bonusPts += parseFloat(bonusScoreM[1]);
-    }
-
-    blocks.push(exNode);
-  }
-
-  // Footer macros (\answergrid, \finalscore)
-  for (const fm of text.matchAll(/\\(finalscore|answergrid)(?:\[([^\]]*)\])?/g)) {
-    const s = fm.index!;
-    const e = s + fm[0].length;
-    const fkv = parseBalancedKv(fm[2]);
-    blocks.push({
-      id: `footer-${s}`,
-      kind: { kind: 'footer', macroName: fm[1], style: fkv.style ?? null },
-      span: makeSpan(text, s, e),
-      headSpan: makeSpan(text, s, e),
-      tailSpan: null,
-      children: [],
-    });
-  }
-
-  // % @ai comments with lexical sibling-first scope targeting (matching Rust studio-core)
-  const aiComments: DocumentAst['aiComments'] = [];
-  let aiIdx = 0;
-  for (const am of text.matchAll(/^[ \t]*%\s*@ai\s+(.*)$/gm)) {
-    aiIdx++;
-    const s = am.index!;
-    const e = s + am[0].length;
-    const cSpan = makeSpan(text, s, e);
-    const docTarget = {
-      blockId: 'document',
-      label: 'Whole document',
-      span: makeSpan(text, 0, text.length),
-    };
-
-    const nextItem = allItems.find(
-      ({ node, parentEx }) =>
-        node.span.start >= e && s >= parentEx.span.start && s <= parentEx.span.end
-    );
-    const enclosingEx = blocks.find(
-      (b) => b.kind.kind === 'exercise' && b.span.start <= s && b.span.end >= s
-    );
-    const nextEx = blocks.find((b) => b.kind.kind === 'exercise' && b.span.start >= e);
-
-    const chain: DocumentAst['aiComments'][number]['scopeChain'] = [];
-    if (nextItem && nextItem.node.kind.kind === 'item') {
-      const exLabel =
-        nextItem.parentEx.kind.kind === 'exercise'
-          ? nextItem.parentEx.kind.bonus
-            ? 'Bonus'
-            : `Exercise ${nextItem.parentEx.kind.index}`
-          : nextItem.parentEx.id;
-      chain.push({
-        blockId: nextItem.node.id,
-        label: `Item ${nextItem.node.kind.letter})`,
-        span: nextItem.node.span,
-      });
-      chain.push({
-        blockId: nextItem.parentEx.id,
-        label: exLabel,
-        span: nextItem.parentEx.span,
-      });
-    } else if (enclosingEx && enclosingEx.kind.kind === 'exercise') {
-      chain.push({
-        blockId: enclosingEx.id,
-        label: enclosingEx.kind.bonus ? 'Bonus' : `Exercise ${enclosingEx.kind.index}`,
-        span: enclosingEx.span,
-      });
-    } else if (nextEx && nextEx.kind.kind === 'exercise') {
-      chain.push({
-        blockId: nextEx.id,
-        label: nextEx.kind.bonus ? 'Bonus' : `Exercise ${nextEx.kind.index}`,
-        span: nextEx.span,
-      });
-    }
-    chain.push(docTarget);
-
-    aiComments.push({
-      id: `ai-${aiIdx}`,
-      prompt: am[1].trim(),
-      commentSpan: cSpan,
-      closeCommentSpan: null,
-      explicitBlock: false,
-      defaultTarget: chain[0],
-      scopeChain: chain,
-    });
-  }
-
-  return {
-    preambleSpan: preambleEnd > 0 ? makeSpan(text, 0, preambleEnd) : null,
-    preambleStylesHash: 'browser-dev',
-    setup: {
-      className: setupKv.class ?? headerKv.class ?? null,
-      subject: setupKv.subject ?? pkgKv.subject ?? 'math',
-      date: headerKv.date ?? setupKv.date ?? null,
-      title: headerKv.title ?? setupKv.title ?? null,
-      dsa: setupKv.dsa ?? null,
-      style: setupKv.style ?? null,
-      labels: setupKv.labels ?? null,
-      mcq: setupKv.mcq ?? null,
-      copies: copiesM ? parseInt(copiesM[2], 10) : null,
-      seed: pkgKv.seed ?? null,
-      diffMarks: setupKv['diff-marks'] ?? null,
-      recovery: headerKv.recovery ?? null,
-      testsetupSpan: setupM ? makeSpan(text, setupM.index!, setupM.index! + setupM[0].length) : null,
-      testheaderSpan: headerSpan,
-      copiesSpan: copiesM ? makeSpan(text, copiesM.index!, copiesM.index! + copiesM[0].length) : null,
-      usepackageSpan: pkgM ? makeSpan(text, pkgM.index!, pkgM.index! + pkgM[0].length) : null,
-    },
-    blocks,
-    aiComments,
-    totals,
-    diagnostics,
-  };
+  return browserMock.dispatchAiTask(params);
 }
 
-const browserMock = (() => {
-  const cfg: StudioConfig = {
-    fancytestsRepoPath: '/fancytests',
-    aiMode: 'acp',
-    workspaces: [
-      {
-        id: 'ws-demo',
-        name: 'Examples (Preview)',
-        sourcesDir: '/fancytests/examples',
-        exportsDir: '/fancytests/verifiche',
-        defaultSubject: 'physics',
-        extraStyleGuides: [],
-      },
-    ],
-  };
+export async function followupAiTask(
+  taskId: string,
+  followupPrompt: string
+): Promise<AiTaskView> {
+  if (isTauriRuntime()) {
+    return invoke<AiTaskView>('followup_ai_task', { taskId, followupPrompt });
+  }
+  return browserMock.followupAiTask(taskId, followupPrompt);
+}
 
-  const files = new Map<string, string>([
-    ['/fancytests/examples/02-verifica-fisica.tex', DEMO_PHYSICS_TEX],
-    ['/fancytests/examples/01-verifica-matematica.tex', DEMO_MATH_TEX],
-  ]);
+export async function acceptAiTask(
+  taskId: string,
+  customTex: string | null = null,
+  allowStale = false
+): Promise<AcceptResult> {
+  if (isTauriRuntime()) {
+    return invoke<AcceptResult>('accept_ai_task', { taskId, customTex, allowStale });
+  }
+  return browserMock.acceptAiTask(taskId, customTex, allowStale);
+}
 
-  const docs = new Map<string, { yDoc: Y.Doc; rev: number; saved: string }>();
+export async function revertAiEdit(record: RevertAiRecord): Promise<DocSyncResult> {
+  if (isTauriRuntime()) return invoke<DocSyncResult>('revert_ai_edit', { record });
+  return browserMock.revertAiEdit(record);
+}
 
-  return {
-    getConfig: async () => structuredClone(cfg),
-    addWorkspace: async (ws: WorkspaceConfig) => {
-      cfg.workspaces.push(ws);
-      return structuredClone(cfg);
-    },
-    removeWorkspace: async (id: string) => {
-      cfg.workspaces = cfg.workspaces.filter((w) => w.id !== id);
-      return structuredClone(cfg);
-    },
-    setAiMode: async (mode: AiMode) => {
-      cfg.aiMode = mode;
-      return structuredClone(cfg);
-    },
-    listFiles: async (wsId: string): Promise<WorkspaceFileEntry[]> => {
-      if (wsId !== 'ws-demo') return [];
-      return [...files.keys()].map((abs) => ({
-        workspaceId: wsId,
-        relPath: abs.split('/').pop()!,
-        absPath: abs,
-        name: abs.split('/').pop()!,
-        isDir: false,
-        children: [],
-      }));
-    },
-    newExamFile: async (
-      wsId: string,
-      relPath: string,
-      title: string,
-      className: string,
-      subject: string
-    ): Promise<OpenDocSnapshot> => {
-      const abs = `/fancytests/examples/${relPath}`;
-      const content = `\\documentclass[10pt]{article}\n\\usepackage[subject=${subject}]{fancytests}\n\\testsetup{class=${className}}\n\\begin{document}\n\\testheader[title={${title}}]\n\n\\exercise Primo esercizio.\n\\begin{parts}\n  \\itemx[pts=1] Quesito.\n    \\begin{solution} Soluzione. \\end{solution}\n\\end{parts}\n\\finalscore\n\\end{document}\n`;
-      files.set(abs, content);
-      void wsId;
-      return browserMock.openDoc(abs);
-    },
-    openDoc: async (absPath: string): Promise<OpenDocSnapshot> => {
-      let entry = docs.get(absPath);
-      if (!entry) {
-        const raw = files.get(absPath) ?? '';
-        const yDoc = new Y.Doc();
-        yDoc.getText('content').insert(0, raw);
-        entry = { yDoc, rev: 1, saved: raw };
-        docs.set(absPath, entry);
-      }
-      const text = entry.yDoc.getText('content').toString();
-      return {
-        fileId: absPath,
-        path: absPath,
-        yjsState: Array.from(Y.encodeStateAsUpdate(entry.yDoc)),
-        text,
-        dirty: text !== entry.saved,
-        rev: entry.rev,
-        ast: parseFallbackAst(text),
-      };
-    },
-    closeDoc: (id: string) => {
-      docs.get(id)?.yDoc.destroy();
-      docs.delete(id);
-    },
-    applyYjsUpdate: async (id: string, update: Uint8Array): Promise<DocSyncResult> => {
-      const entry = docs.get(id)!;
-      Y.applyUpdate(entry.yDoc, update);
-      entry.rev++;
-      const text = entry.yDoc.getText('content').toString();
-      return {
-        fileId: id,
-        dirty: text !== entry.saved,
-        rev: entry.rev,
-        ast: parseFallbackAst(text),
-        yjsUpdate: null,
-      };
-    },
-    replaceDocRange: async (
-      id: string,
-      from: number,
-      to: number,
-      replacement: string
-    ): Promise<DocSyncResult> => {
-      const entry = docs.get(id)!;
-      const svBefore = Y.encodeStateVector(entry.yDoc);
-      const yText = entry.yDoc.getText('content');
-      entry.yDoc.transact(() => {
-        if (to > from) yText.delete(from, to - from);
-        if (replacement) yText.insert(from, replacement);
-      });
-      const diff = Y.encodeStateAsUpdate(entry.yDoc, svBefore);
-      entry.rev++;
-      const text = yText.toString();
-      return {
-        fileId: id,
-        dirty: text !== entry.saved,
-        rev: entry.rev,
-        ast: parseFallbackAst(text),
-        yjsUpdate: Array.from(diff),
-      };
-    },
-    saveDoc: async (id: string) => {
-      const entry = docs.get(id);
-      if (!entry) return false;
-      const text = entry.yDoc.getText('content').toString();
-      entry.saved = text;
-      files.set(id, text);
-      return true;
-    },
-  };
-})();
+export async function takeoverAiTask(taskId: string): Promise<AiTaskView> {
+  if (isTauriRuntime()) return invoke<AiTaskView>('takeover_ai_task', { taskId });
+  return browserMock.takeoverAiTask(taskId);
+}
+
+export async function rejectAiTask(taskId: string): Promise<AiTaskView> {
+  if (isTauriRuntime()) return invoke<AiTaskView>('reject_ai_task', { taskId });
+  return browserMock.rejectAiTask(taskId);
+}
+
+export async function selectAiRevision(taskId: string, index: number): Promise<AiTaskView> {
+  if (isTauriRuntime()) return invoke<AiTaskView>('select_ai_revision', { taskId, index });
+  return browserMock.selectAiRevision(taskId, index);
+}
+
+export async function listAiTasks(fileId?: string): Promise<AiTaskView[]> {
+  if (isTauriRuntime()) return invoke<AiTaskView[]>('list_ai_tasks', { fileId: fileId ?? null });
+  return browserMock.listAiTasks(fileId);
+}
+
+export async function listLocks(fileId?: string): Promise<LockView[]> {
+  if (isTauriRuntime()) return invoke<LockView[]>('list_locks', { fileId: fileId ?? null });
+  return browserMock.listLocks(fileId);
+}
+
+export async function getMcpInfo(): Promise<McpServerInfo> {
+  if (isTauriRuntime()) return invoke<McpServerInfo>('get_mcp_info');
+  return browserMock.getMcpInfo();
+}
+
+export async function getAcpStatus(): Promise<AcpRuntimeStatus> {
+  if (isTauriRuntime()) return invoke<AcpRuntimeStatus>('get_acp_status');
+  return browserMock.getAcpStatus();
+}
+
+export async function setAcpConfig(configId: string, value: string): Promise<void> {
+  if (isTauriRuntime()) return invoke<void>('set_acp_config', { configId, value });
+  return browserMock.setAcpConfig(configId, value);
+}
+
+export async function reapAcpNow(): Promise<void> {
+  if (isTauriRuntime()) return invoke<void>('reap_acp_now');
+  return browserMock.reapAcpNow();
+}
+
+/* ---- Phase 3: LaTeX Compilation, Inline Figure SVG, SyncTeX & Batch Export ---- */
+
+export async function compilePreview(
+  fileId: string,
+  variant: ExamVariant
+): Promise<CompileResult> {
+  if (isTauriRuntime()) return invoke<CompileResult>('compile_preview', { fileId, variant });
+  return browserMock.compilePreview(fileId, variant);
+}
+
+export async function exportExamPdfs(
+  fileId: string,
+  variants: ExamVariant[]
+): Promise<BatchExportResult> {
+  if (isTauriRuntime()) return invoke<BatchExportResult>('export_exam_pdfs', { fileId, variants });
+  return browserMock.exportExamPdfs(fileId, variants);
+}
+
+export async function previewFigureSvg(
+  fileId: string,
+  figureTex: string
+): Promise<FigureSvgResult> {
+  if (isTauriRuntime()) {
+    return invoke<FigureSvgResult>('preview_figure_svg', { fileId, figureTex });
+  }
+  return browserMock.previewFigureSvg();
+}
+
+export async function synctexForward(
+  synctexPath: string,
+  sourceFile: string,
+  line: number
+): Promise<SyncTexPdfTarget | null> {
+  if (isTauriRuntime()) {
+    return invoke<SyncTexPdfTarget | null>('synctex_forward', {
+      synctexPath,
+      sourceFile,
+      line,
+    });
+  }
+  return browserMock.synctexForward(synctexPath, sourceFile, line);
+}
+
+export async function synctexInverse(
+  synctexPath: string,
+  page: number,
+  pdfX: number,
+  pdfY: number
+): Promise<SyncTexSourceTarget | null> {
+  if (isTauriRuntime()) {
+    return invoke<SyncTexSourceTarget | null>('synctex_inverse', {
+      synctexPath,
+      page,
+      pdfX,
+      pdfY,
+    });
+  }
+  return browserMock.synctexInverse(synctexPath, page, pdfX, pdfY);
+}
+
+export async function openPdfExternal(path: string): Promise<void> {
+  if (isTauriRuntime()) return invoke<void>('open_pdf_external', { path });
+  return browserMock.openPdfExternal();
+}
+
+/* ---- Phase 4: Git Service ---- */
+
+export async function gitWorkspaceStatus(workspaceId: string): Promise<GitWorkspaceStatus> {
+  if (isTauriRuntime()) {
+    return invoke<GitWorkspaceStatus>('git_workspace_status', { workspaceId });
+  }
+  return browserMock.gitWorkspaceStatus();
+}
+
+export async function gitInitHygiene(
+  workspaceId: string,
+  initRepo: boolean
+): Promise<GitWorkspaceStatus> {
+  if (isTauriRuntime()) {
+    return invoke<GitWorkspaceStatus>('git_init_hygiene', { workspaceId, initRepo });
+  }
+  return browserMock.gitInitHygiene();
+}
+
+export async function gitGetHeadFile(workspaceId: string, relPath: string): Promise<string> {
+  if (isTauriRuntime()) {
+    return invoke<string>('git_get_head_file', { workspaceId, relPath });
+  }
+  return browserMock.gitGetHeadFile(workspaceId, relPath);
+}
+
+export async function gitCheckAiGuard(
+  workspaceId: string,
+  relPaths: string[]
+): Promise<GitAiGuardWarning[]> {
+  if (isTauriRuntime()) {
+    return invoke<GitAiGuardWarning[]>('git_check_ai_guard', { workspaceId, relPaths });
+  }
+  return browserMock.gitCheckAiGuard(workspaceId, relPaths);
+}
+
+export async function gitCommit(
+  workspaceId: string,
+  message: string,
+  relPaths?: string[]
+): Promise<GitCommitResult> {
+  if (isTauriRuntime()) {
+    return invoke<GitCommitResult>('git_commit', {
+      workspaceId,
+      message,
+      relPaths: relPaths ?? null,
+    });
+  }
+  return browserMock.gitCommit(workspaceId, message);
+}
+
+export async function gitHistory(
+  workspaceId: string,
+  relPath: string,
+  limit = 25
+): Promise<GitCommitEntry[]> {
+  if (isTauriRuntime()) {
+    return invoke<GitCommitEntry[]>('git_history', { workspaceId, relPath, limit });
+  }
+  return browserMock.gitHistory(workspaceId, relPath);
+}
+
+export async function gitFileAtCommit(
+  workspaceId: string,
+  relPath: string,
+  commitHash: string
+): Promise<string> {
+  if (isTauriRuntime()) {
+    return invoke<string>('git_file_at_commit', { workspaceId, relPath, commitHash });
+  }
+  return browserMock.gitFileAtCommit(workspaceId, relPath, commitHash);
+}

@@ -1,6 +1,7 @@
 import type {
   AiMode,
   Diagnostic,
+  GitWorkspaceStatus,
   StudioConfig,
   WorkspaceConfig,
   WorkspaceFileEntry,
@@ -26,7 +27,8 @@ export function renderWorkspaceTree(
   config: StudioConfig,
   filesByWorkspace: Map<string, WorkspaceFileEntry[]>,
   activeFileId: string | null,
-  onOpenFile: (absPath: string) => void
+  onOpenFile: (absPath: string) => void,
+  gitStatusByWorkspace?: Map<string, GitWorkspaceStatus>
 ): void {
   const frag = document.createDocumentFragment();
 
@@ -44,9 +46,24 @@ export function renderWorkspaceTree(
     const group = document.createElement('div');
     group.className = 'ws-group';
 
+    const wsGit = gitStatusByWorkspace?.get(ws.id);
+    const gitByRel = new Map<string, string>();
+    if (wsGit) {
+      for (const e of wsGit.entries) gitByRel.set(e.relPath, e.status);
+    }
+
     const header = document.createElement('div');
     header.className = 'ws-group-header';
-    header.textContent = ws.name;
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = ws.name;
+    header.append(nameSpan);
+    if (wsGit?.isRepo && wsGit.entries.length > 0) {
+      const cnt = document.createElement('span');
+      cnt.className = 'git-tree-count';
+      cnt.textContent = `${wsGit.entries.length}`;
+      cnt.title = `${wsGit.entries.length} uncommitted change(s)`;
+      header.append(cnt);
+    }
     header.title = `Sources: ${ws.sourcesDir}\nExports: ${ws.exportsDir}`;
     group.append(header);
 
@@ -69,11 +86,24 @@ export function renderWorkspaceTree(
             ? 'tree-row tree-dir'
             : `tree-row${activeFileId === item.absPath ? ' active' : ''}`;
           row.style.paddingLeft = `${8 + depth * 12}px`;
-          row.textContent = item.isDir ? `▸ ${item.name}` : item.name;
-          row.title = item.absPath;
+
+          const lbl = document.createElement('span');
+          lbl.className = 'tree-row-label';
+          lbl.textContent = item.isDir ? `▸ ${item.name}` : item.name;
+          row.append(lbl);
+
           if (!item.isDir) {
+            const st = gitByRel.get(item.relPath);
+            if (st) {
+              const badge = document.createElement('span');
+              badge.className = `git-tree-badge ${st}`;
+              badge.textContent = st === 'untracked' ? 'U' : st[0].toUpperCase();
+              badge.title = `Git: ${st}`;
+              row.append(badge);
+            }
             row.addEventListener('click', () => onOpenFile(item.absPath));
           }
+          row.title = item.absPath;
           group.append(row);
           if (item.isDir && item.children.length > 0) {
             renderEntries(item.children, depth + 1);
