@@ -6,6 +6,7 @@ import type {
   WorkspaceConfig,
   WorkspaceFileEntry,
 } from '../types';
+import { iconHtml } from '../icons';
 import { pickFolder } from '../ipc';
 
 export interface SidebarCallbacks {
@@ -87,10 +88,12 @@ export function renderWorkspaceTree(
             : `tree-row${activeFileId === item.absPath ? ' active' : ''}`;
           row.style.paddingLeft = `${8 + depth * 12}px`;
 
+          const icWrap = document.createElement('span');
+          icWrap.innerHTML = iconHtml(item.isDir ? 'folder' : 'file');
           const lbl = document.createElement('span');
           lbl.className = 'tree-row-label';
-          lbl.textContent = item.isDir ? `▸ ${item.name}` : item.name;
-          row.append(lbl);
+          lbl.textContent = item.name;
+          row.append(icWrap.firstElementChild!, lbl);
 
           if (!item.isDir) {
             const st = gitByRel.get(item.relPath);

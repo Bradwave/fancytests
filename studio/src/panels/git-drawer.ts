@@ -1,6 +1,7 @@
 import { MergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
+import { iconHtml } from '../icons';
 import {
   gitCheckAiGuard,
   gitCommit,
@@ -98,7 +99,7 @@ export class GitDrawerController {
     const refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
     refreshBtn.className = 'mini-btn';
-    refreshBtn.textContent = 'Refresh';
+    refreshBtn.innerHTML = `${iconHtml('refresh')}<span>Refresh</span>`;
     refreshBtn.addEventListener('click', () =>
       void this.refresh(this.activeWs, this.activeRelPath, this.currentText)
     );
@@ -179,7 +180,7 @@ export class GitDrawerController {
       const commitBtn = document.createElement('button');
       commitBtn.type = 'submit';
       commitBtn.className = 'primary-btn';
-      commitBtn.textContent = 'Commit Snapshot';
+      commitBtn.innerHTML = `${iconHtml('check')}<span>Commit Snapshot</span>`;
       form.append(input, commitBtn);
 
       form.addEventListener('submit', async (ev) => {
@@ -206,9 +207,9 @@ export class GitDrawerController {
         const summary = this.pendingGuardWarnings
           .map((w) => `${w.relPath} (${w.count})`)
           .join(', ');
-        warnBox.innerHTML = `<div>⚠ Unresolved <code>% @ai</code> comment(s) found in: <strong>${escapeHtml(
+        warnBox.innerHTML = `<div class="git-ai-guard-msg">${iconHtml('warn')}<span>Unresolved <code>% @ai</code> comment(s) found in: <strong>${escapeHtml(
           summary
-        )}</strong>.</div>`;
+        )}</strong>.</span></div>`;
         const confirmBtn = document.createElement('button');
         confirmBtn.type = 'button';
         confirmBtn.className = 'mini-btn danger';

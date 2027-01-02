@@ -1,3 +1,4 @@
+import { iconHtml } from '../icons';
 import {
   compilePreview,
   exportExamPdfs,
@@ -99,13 +100,13 @@ export class LazyPdfPreview {
     compileBtn.type = 'button';
     compileBtn.className = 'primary-btn';
     compileBtn.id = 'pdf-compile-btn';
-    compileBtn.textContent = 'Compile';
+    compileBtn.innerHTML = `${iconHtml('play')}<span>Compile</span>`;
     compileBtn.addEventListener('click', () => void this.compile());
 
     const openExtBtn = document.createElement('button');
     openExtBtn.type = 'button';
     openExtBtn.className = 'mini-btn';
-    openExtBtn.textContent = 'External';
+    openExtBtn.innerHTML = `${iconHtml('external')}<span>External</span>`;
     openExtBtn.title = 'Open compiled PDF in macOS Preview / Skim / default viewer';
     openExtBtn.addEventListener('click', () => {
       if (this.lastResult?.pdfPath) {
@@ -121,7 +122,7 @@ export class LazyPdfPreview {
     exportBtn.type = 'button';
     exportBtn.className = 'mini-btn';
     exportBtn.id = 'pdf-export-btn';
-    exportBtn.textContent = 'Export PDFs';
+    exportBtn.innerHTML = `${iconHtml('export')}<span>Export PDFs</span>`;
     exportBtn.title = 'Compile & export Student + Teacher + DSA PDFs to exportsDir';
     exportBtn.addEventListener('click', () => void this.handleBatchExport());
 

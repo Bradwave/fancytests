@@ -12,6 +12,7 @@ import {
   ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
+import { iconHtml } from '../icons';
 import type { AiComment, BlockNode, DocumentAst, ScopeTarget } from '../types';
 import { renderFancytestsMathToHtml } from './katex-macros';
 
@@ -188,7 +189,8 @@ class SvgPreviewWidget extends WidgetType {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'tab-close';
-    closeBtn.textContent = '×';
+    closeBtn.title = 'Close preview';
+    closeBtn.innerHTML = iconHtml('close');
     closeBtn.addEventListener('click', () => {
       view.dispatch({ effects: setFigureSvgEffect.of({ figureId: this.figureId, svg: null }) });
     });
@@ -335,7 +337,7 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
     decos.push(
       Decoration.widget({
         widget: new PillWidget(
-          `<span>→ ${escapeHtml(activeScope.label)}${stepHint}</span><button type="button" class="ft-ai-run-btn" data-ft-action="dispatch-ai" data-comment-id="${escapeHtml(comment.id)}" title="Dispatch to AI (⌘↵)">Run ⌘↵</button>`,
+          `<span>→ ${escapeHtml(activeScope.label)}${stepHint}</span><button type="button" class="ft-ai-run-btn" data-ft-action="dispatch-ai" data-comment-id="${escapeHtml(comment.id)}" title="Dispatch to AI (⌘↵)">${iconHtml('play')}<span>Run</span></button>`,
           'ft-ai-scope-chip'
         ),
         side: 1,
@@ -405,7 +407,7 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
           const line = doc.lineAt(hFrom);
           decos.push(Decoration.line({ class: 'ft-line-exercise' }).range(line.from));
           if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
-            const stars = node.kind.diff ? '★'.repeat(Math.min(3, node.kind.diff)) : '';
+            const stars = node.kind.diff ? '▪'.repeat(Math.min(3, node.kind.diff)) : '';
             const badgeText = node.kind.bonus ? 'Bonus' : `${node.kind.index}.`;
             const extra = [
               node.kind.title ? `<span class="ft-pill">${escapeHtml(node.kind.title)}</span>` : '',
@@ -472,7 +474,7 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
                 ? `<span class="ft-pill pts">${node.kind.pts} pt</span>`
                 : '';
             const stars = node.kind.diff
-              ? `<span class="ft-pill diff">${'★'.repeat(Math.min(3, node.kind.diff))}</span>`
+              ? `<span class="ft-pill diff" title="Difficoltà ${node.kind.diff}">${'▪'.repeat(Math.min(3, node.kind.diff))}</span>`
               : '';
             const dsa = node.kind.noreduced ? `<span class="ft-pill nodsa">no DSA</span>` : '';
             const lines = node.kind.motivation
@@ -481,7 +483,7 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
             const figHasSvg = inlineFig ? Boolean(cfg.figureSvgs[inlineFig.id]) : false;
             const figChip =
               inlineFig && inlineFig.kind.kind === 'figure'
-                ? `<span class="ft-fig-card"><span class="ft-fig-tag">${
+                ? `<span class="ft-fig-card">${iconHtml('graph')}<span class="ft-fig-tag">${
                     inlineFig.kind.figureKind === 'ft-plot' ? 'plot' : 'TikZ'
                   }</span>${escapeHtml(inlineFig.kind.label)} (${inlineFig.kind.lineCount}L)<button type="button" class="ft-fig-preview-btn" data-ft-action="preview-figure" data-figure-id="${escapeHtml(inlineFig.id)}" data-from="${hFrom}" data-to="${hTo}">${
                     figHasSvg ? 'Hide' : 'Preview'
@@ -538,7 +540,11 @@ function buildStructuralDecorations(state: EditorState): DecorationSet {
         }
         case 'choice': {
           if (hTo > hFrom && !selectionTouches(state, hFrom, hTo)) {
-            const icon = node.kind.correct ? '●' : node.kind.fixed ? '○🔒' : '○';
+            const icon = node.kind.correct
+              ? '■'
+              : node.kind.fixed
+              ? `□${iconHtml('lock')}`
+              : '□';
             const cls = node.kind.correct
               ? 'ft-choice-bullet correct'
               : 'ft-choice-bullet wrong';

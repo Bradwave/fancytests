@@ -7,55 +7,70 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3Eft%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F6CB8'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M14 8H50V56H14Z'/%3E%3Cpath d='M22 20H42M22 31H34'/%3E%3Cpath d='M27 43L33 48L43 37'/%3E%3C/g%3E%3C/svg%3E"
     />
   </head>
   <body>
     <div id="app" class="studio-shell">
       <header class="titlebar" data-tauri-drag-region>
         <div class="titlebar-left">
-          <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar (⌘B)" aria-label="Toggle Sidebar">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-              <line x1="5.5" y1="2.5" x2="5.5" y2="13.5" />
-            </svg>
+          <button
+            id="toggle-sidebar-btn"
+            class="icon-btn"
+            type="button"
+            aria-expanded="true"
+            title="Toggle Sidebar (⌘B)"
+            aria-label="Toggle Sidebar"
+          >
+            <svg class="ic"><use href="#i-panel"></use></svg>
           </button>
-          <span class="brand-name">fancytests <strong>Studio</strong></span>
+          <span class="brand-lockup">
+            <svg class="brand-logo" aria-hidden="true"><use href="#logo-fancytests"></use></svg>
+            <span class="brand-name"><strong>fancytests</strong> <span>studio</span></span>
+          </span>
         </div>
 
         <div id="tab-bar" class="tab-bar" role="tablist"></div>
 
         <div class="titlebar-right">
-          <button id="conceal-toggle-btn" class="pill-btn active" title="Toggle Smart Conceal / Raw TeX (⌘E)">
-            Conceal
+          <div class="choice" role="group" aria-label="Editor View Mode">
+            <button id="mode-conceal-btn" class="btn" type="button" aria-pressed="true" title="Smart Conceal Mode (⌘E)">
+              <svg class="ic"><use href="#i-eye"></use></svg><span>Conceal</span>
+            </button>
+            <button id="mode-raw-btn" class="btn" type="button" aria-pressed="false" title="Raw TeX Mode (⌘E)">
+              <svg class="ic"><use href="#i-code"></use></svg><span>TeX</span>
+            </button>
+          </div>
+
+          <button id="solutions-toggle-btn" class="btn" type="button" aria-pressed="true" title="Show/Hide Solutions (⌘⇧S)">
+            <svg class="ic"><use href="#i-solution"></use></svg><span>Sol</span>
           </button>
-          <button id="solutions-toggle-btn" class="pill-btn active" title="Show/Hide Solutions (⌘⇧S)">
-            Solutions
-          </button>
+
           <span class="titlebar-sep"></span>
-          <button id="pane-ai-btn" class="pill-btn" title="Toggle AI Co-Editing Drawer">
-            AI
-          </button>
-          <button id="pane-preview-btn" class="pill-btn" title="Toggle Lazy PDF Preview & Export (⌘P)">
-            Preview
-          </button>
-          <button id="pane-git-btn" class="pill-btn" title="Toggle Git Status, Diff & History">
-            Git
-          </button>
+
+          <div class="choice" role="group" aria-label="Inspector Docks">
+            <button id="pane-ai-btn" class="btn" type="button" aria-pressed="false" title="Toggle AI Co-Editing Dock">
+              <svg class="ic"><use href="#i-ai"></use></svg><span>AI</span>
+            </button>
+            <button id="pane-preview-btn" class="btn" type="button" aria-pressed="false" title="Toggle Lazy PDF Preview & Export (⌘P)">
+              <svg class="ic"><use href="#i-preview"></use></svg><span>PDF</span>
+            </button>
+            <button id="pane-git-btn" class="btn" type="button" aria-pressed="false" title="Toggle Git Diff & Timeline">
+              <svg class="ic"><use href="#i-git"></use></svg><span>Git</span>
+            </button>
+          </div>
+
           <span class="titlebar-sep"></span>
-          <button id="save-btn" class="pill-btn" title="Save File (⌘S)" disabled>
-            Save
+
+          <button id="save-btn" class="btn" type="button" title="Save File (⌘S)" disabled>
+            <svg class="ic"><use href="#i-save"></use></svg><span>Save</span>
           </button>
-          <button id="settings-btn" class="icon-btn" title="Workspace & AI Settings" aria-label="Settings">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-              <circle cx="8" cy="8" r="2.3" />
-              <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" />
-            </svg>
+          <button id="settings-btn" class="icon-btn" type="button" title="Workspace & AI Settings" aria-label="Settings">
+            <svg class="ic"><use href="#i-settings"></use></svg>
           </button>
-          <button id="theme-btn" class="icon-btn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-              <path d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z" />
-            </svg>
+          <button id="theme-btn" class="icon-btn" type="button" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+            <svg class="ic moon"><use href="#i-moon"></use></svg>
+            <svg class="ic sun"><use href="#i-sun"></use></svg>
           </button>
         </div>
       </header>
@@ -65,15 +80,19 @@
           <div class="sidebar-header">
             <span class="sidebar-title">WORKSPACES</span>
             <div class="sidebar-actions">
-              <button id="new-exam-btn" class="mini-btn" title="New .tex Exam">+ Exam</button>
-              <button id="add-workspace-btn" class="mini-btn" title="Connect Folder">+ Folder</button>
+              <button id="new-exam-btn" class="icon-btn" type="button" title="New .tex Exam" aria-label="New Exam">
+                <svg class="ic"><use href="#i-file-plus"></use></svg>
+              </button>
+              <button id="add-workspace-btn" class="icon-btn" type="button" title="Connect Folder" aria-label="Connect Folder">
+                <svg class="ic"><use href="#i-folder-plus"></use></svg>
+              </button>
             </div>
           </div>
           <div id="workspace-tree" class="workspace-tree"></div>
           <div id="diagnostics-panel" class="diagnostics-panel" hidden>
             <div class="diagnostics-header">
               <span>DIAGNOSTICS</span>
-              <span id="diagnostics-count" class="badge">0</span>
+              <span id="diagnostics-count" class="mono-badge">0</span>
             </div>
             <div id="diagnostics-list" class="diagnostics-list"></div>
           </div>
@@ -84,8 +103,13 @@
           <div id="editor-container" class="editor-container">
             <div id="empty-state" class="empty-state">
               <div class="empty-card">
-                <h2>fancytests Studio</h2>
-                <p>Select a <code>.tex</code> exam from the sidebar or create a new one.</p>
+                <div class="empty-brand">
+                  <svg class="brand-logo-lg" aria-hidden="true"><use href="#logo-fancytests"></use></svg>
+                  <div>
+                    <h2>fancytests Studio</h2>
+                    <p>Select a <code>.tex</code> exam from the sidebar or create a new one.</p>
+                  </div>
+                </div>
                 <div class="shortcut-grid">
                   <span><kbd>⌘E</kbd> Conceal / Raw TeX</span>
                   <span><kbd>⌘⇧S</kbd> Solutions on/off</span>
@@ -102,11 +126,19 @@
         <aside id="right-pane" class="right-pane" hidden>
           <div class="right-pane-header">
             <div class="right-pane-tabs" role="tablist">
-              <button id="rp-tab-ai" class="rp-tab" data-pane="ai" type="button">AI</button>
-              <button id="rp-tab-preview" class="rp-tab" data-pane="preview" type="button">Preview</button>
-              <button id="rp-tab-git" class="rp-tab" data-pane="git" type="button">Git</button>
+              <button id="rp-tab-ai" class="rp-tab" data-pane="ai" type="button">
+                <svg class="ic"><use href="#i-ai"></use></svg><span>AI</span>
+              </button>
+              <button id="rp-tab-preview" class="rp-tab" data-pane="preview" type="button">
+                <svg class="ic"><use href="#i-preview"></use></svg><span>PDF</span>
+              </button>
+              <button id="rp-tab-git" class="rp-tab" data-pane="git" type="button">
+                <svg class="ic"><use href="#i-git"></use></svg><span>Git</span>
+              </button>
             </div>
-            <button id="close-right-pane-btn" class="tab-close" type="button" title="Close pane (releases PDF RAM)">×</button>
+            <button id="close-right-pane-btn" class="icon-btn" type="button" title="Close dock (releases PDF RAM)" aria-label="Close dock">
+              <svg class="ic"><use href="#i-close"></use></svg>
+            </button>
           </div>
           <div id="rp-panel-ai" class="rp-body" hidden></div>
           <div id="rp-panel-preview" class="rp-body rp-body-flush" hidden></div>
@@ -116,14 +148,14 @@
 
       <footer class="statusbar">
         <div class="status-left">
-          <span id="status-subject" class="status-pill">—</span>
+          <span id="status-subject" class="status-tag">—</span>
           <span id="status-scores" class="status-item">No file open</span>
-          <button id="status-diags-btn" class="status-item status-btn" title="Toggle Diagnostics">0 issues</button>
+          <button id="status-diags-btn" class="status-item status-btn" type="button" title="Toggle Diagnostics">0 issues</button>
           <span id="status-ai-comments" class="status-item"></span>
         </div>
         <div class="status-right">
-          <button id="status-ai-mode" class="status-pill muted status-pill-btn" title="Open AI Drawer">AI: agy acp · Idle</button>
-          <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
+          <button id="status-ai-mode" class="status-item status-btn" type="button" title="Open AI Dock">ACP · IDLE</button>
+          <span id="status-cursor" class="status-item status-cursor">Ln 1, Col 1</span>
         </div>
       </footer>
     </div>

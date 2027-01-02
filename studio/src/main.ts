@@ -2,6 +2,7 @@ import 'katex/dist/katex.min.css';
 import './styles/studio.css';
 
 import * as Y from 'yjs';
+import { iconHtml, mountIconSprite } from './icons';
 import {
   acceptAiTask,
   addWorkspace,
@@ -81,6 +82,8 @@ interface OpenTab {
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+mountIconSprite();
+
 if (!navigator.platform.toLowerCase().includes('mac')) {
   document.body.classList.add('platform-non-mac');
 }
@@ -136,10 +139,12 @@ const gitDrawer = new GitDrawerController($('rp-panel-git'), {
   onNotify: (msg, kind) => showToast(msg, kind),
 });
 
-// Theme persistence
-const storedTheme = localStorage.getItem('ft-studio-theme');
+// Theme persistence (shared key with bradwave.github.io)
+const storedTheme = localStorage.getItem('bradwave-theme') ?? localStorage.getItem('ft-studio-theme');
 if (storedTheme === 'dark' || (!storedTheme && matchMedia('(prefers-color-scheme: dark)').matches)) {
   document.documentElement.dataset.theme = 'dark';
+} else {
+  document.documentElement.dataset.theme = 'light';
 }
 
 function activeTab(): OpenTab | null {
@@ -199,9 +204,9 @@ async function setRightPane(pane: RightPaneKind): Promise<void> {
   const aside = $('right-pane');
   aside.hidden = next === null;
 
-  $('pane-ai-btn').classList.toggle('active', next === 'ai');
-  $('pane-preview-btn').classList.toggle('active', next === 'preview');
-  $('pane-git-btn').classList.toggle('active', next === 'git');
+  $('pane-ai-btn').setAttribute('aria-pressed', String(next === 'ai'));
+  $('pane-preview-btn').setAttribute('aria-pressed', String(next === 'preview'));
+  $('pane-git-btn').setAttribute('aria-pressed', String(next === 'git'));
 
   $('rp-tab-ai').classList.toggle('active', next === 'ai');
   $('rp-tab-preview').classList.toggle('active', next === 'preview');
@@ -316,8 +321,9 @@ function renderTabs(): void {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'tab-close';
-    closeBtn.textContent = '×';
+    closeBtn.innerHTML = iconHtml('close');
     closeBtn.title = 'Close tab';
+    closeBtn.setAttribute('aria-label', `Close ${tab.name}`);
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       void handleCloseTab(tab.fileId);
@@ -340,16 +346,16 @@ function syncChromeToActiveTab(): void {
   saveBtn.disabled = !tab || !tab.dirty;
 
   $('editor-container').classList.toggle('raw-mode', !concealEnabled);
-  $('conceal-toggle-btn').classList.toggle('active', concealEnabled);
-  $('conceal-toggle-btn').textContent = concealEnabled ? 'Conceal' : 'Raw TeX';
-  $('solutions-toggle-btn').classList.toggle('active', showSolutions);
+  $('mode-conceal-btn').setAttribute('aria-pressed', String(concealEnabled));
+  $('mode-raw-btn').setAttribute('aria-pressed', String(!concealEnabled));
+  $('solutions-toggle-btn').setAttribute('aria-pressed', String(showSolutions));
 
   $('status-ai-mode').textContent =
     config.aiMode === 'external-mcp'
-      ? 'AI: External MCP'
+      ? 'MCP-ONLY'
       : acpStatus.running
-      ? 'AI: agy acp · Active'
-      : 'AI: agy acp · Idle';
+      ? 'ACP · ACTIVE'
+      : 'ACP · IDLE';
 
   renderWorkspaceTree(
     $('workspace-tree'),
@@ -365,16 +371,15 @@ function syncChromeToActiveTab(): void {
   if (activeRightPane === 'preview' && pdfPreview) pdfPreview.setFile(tab?.fileId ?? null);
 
   if (!tab) {
-    document.documentElement.dataset.subject = 'math';
-    renderPreambleBar(preambleEl, null, '', true, {
-      onReplaceRange: () => {},
-      onTogglePreambleFold: () => {},
-    });
     $('status-subject').textContent = '—';
     $('status-scores').textContent = 'No file open';
     $('status-diags-btn').textContent = '0 issues';
     $('status-diags-btn').className = 'status-item status-btn';
     $('status-ai-comments').textContent = '';
+    renderPreambleBar(preambleEl, null, '', true, {
+      onReplaceRange: () => {},
+      onTogglePreambleFold: () => {},
+    });
     renderDiagnosticsPanel(
       $('diagnostics-panel'),
       $('diagnostics-list'),
@@ -388,8 +393,7 @@ function syncChromeToActiveTab(): void {
 
   const ast = tab.ast;
   const subject = ast.setup.subject === 'physics' ? 'physics' : 'math';
-  document.documentElement.dataset.subject = subject;
-  $('status-subject').textContent = subject === 'physics' ? 'Fisica' : 'Matematica';
+  $('status-subject').textContent = subject === 'physics' ? 'FISICA' : 'MATEMATICA';
 
   const { totals, diagnostics, aiComments } = ast;
   const parts: string[] = [`${fmtPts(totals.fullPts)} pt`];
@@ -409,7 +413,7 @@ function syncChromeToActiveTab(): void {
 
   const activeLocks = locksByFile.get(tab.fileId) ?? [];
   if (activeLocks.length > 0) {
-    $('status-ai-comments').textContent = `🔒 ${activeLocks.length} AI lock${
+    $('status-ai-comments').textContent = `${activeLocks.length} AI lock${
       activeLocks.length > 1 ? 's' : ''
     }`;
   } else {
@@ -913,10 +917,23 @@ async function refreshWorkspaces(): Promise<void> {
   syncChromeToActiveTab();
 }
 
-$('toggle-sidebar-btn').addEventListener('click', () => {
-  $('sidebar').classList.toggle('collapsed');
-});
-$('conceal-toggle-btn').addEventListener('click', toggleConceal);
+function setConcealMode(enabled: boolean): void {
+  if (concealEnabled === enabled) return;
+  concealEnabled = enabled;
+  for (const tab of tabs.values()) {
+    tab.editor.view.dispatch({ effects: setConcealEnabledEffect.of(concealEnabled) });
+  }
+  syncChromeToActiveTab();
+}
+
+function toggleSidebar(): void {
+  const collapsed = $('sidebar').classList.toggle('collapsed');
+  $('toggle-sidebar-btn').setAttribute('aria-expanded', String(!collapsed));
+}
+
+$('toggle-sidebar-btn').addEventListener('click', toggleSidebar);
+$('mode-conceal-btn').addEventListener('click', () => setConcealMode(true));
+$('mode-raw-btn').addEventListener('click', () => setConcealMode(false));
 $('solutions-toggle-btn').addEventListener('click', toggleSolutions);
 $('save-btn').addEventListener('click', () => void handleSaveActive());
 
@@ -938,7 +955,7 @@ $('status-ai-mode').addEventListener('click', () => void setRightPane('ai'));
 $('theme-btn').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
-  localStorage.setItem('ft-studio-theme', next);
+  localStorage.setItem('bradwave-theme', next);
 });
 
 $('status-diags-btn').addEventListener('click', () => {
@@ -977,7 +994,7 @@ $('settings-btn').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'b') {
     e.preventDefault();
-    $('sidebar').classList.toggle('collapsed');
+    toggleSidebar();
   } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'p') {
     e.preventDefault();
     void setRightPane('preview');

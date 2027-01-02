@@ -6,6 +6,7 @@ import {
   Transaction,
 } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { iconHtml } from '../icons';
 import type { LockView } from '../types';
 
 export const setLocksEffect = StateEffect.define<LockView[]>();
@@ -52,12 +53,12 @@ class LockHeaderWidget extends WidgetType {
     bar.className = 'ft-lock-banner';
     const label = document.createElement('span');
     label.className = 'ft-lock-banner-label';
-    label.textContent = `AI territory: ${this.lock.blockLabel} · Soft-locked while reviewing`;
+    label.innerHTML = `${iconHtml('lock')}<span>AI territory: ${this.lock.blockLabel} · Soft-locked while reviewing</span>`;
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ft-lock-takeover-btn';
-    btn.textContent = 'Take Over (Esc)';
+    btn.innerHTML = `${iconHtml('stop')}<span>Take Over (Esc)</span>`;
     btn.addEventListener('mousedown', (e) => {
       e.preventDefault();
       e.stopPropagation();

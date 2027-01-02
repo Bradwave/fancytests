@@ -1,3 +1,4 @@
+import { iconHtml } from '../icons';
 import type {
   AcpRuntimeStatus,
   AiMode,
@@ -52,7 +53,7 @@ export function renderAiDrawer(
     reapBtn.type = 'button';
     reapBtn.className = 'mini-btn';
     reapBtn.title = 'Terminate idle agy process now to drop AI RAM to 0 MB (session resumes automatically next turn)';
-    reapBtn.textContent = 'Sleep Now';
+    reapBtn.innerHTML = `${iconHtml('stop')}<span>Sleep Now</span>`;
     reapBtn.addEventListener('click', () => cb.onReapAcp());
     statusRow.append(reapBtn);
   }
@@ -107,11 +108,12 @@ export function renderAiDrawer(
     const copyCfgBtn = document.createElement('button');
     copyCfgBtn.type = 'button';
     copyCfgBtn.className = 'mini-btn';
-    copyCfgBtn.textContent = 'Copy mcp_config.json snippet';
+    const copyCfgDefault = `${iconHtml('copy')}<span>Copy mcp_config.json snippet</span>`;
+    copyCfgBtn.innerHTML = copyCfgDefault;
     copyCfgBtn.addEventListener('click', () => {
       void navigator.clipboard?.writeText(mcpInfo.configSnippet);
-      copyCfgBtn.textContent = 'Copied!';
-      setTimeout(() => (copyCfgBtn.textContent = 'Copy mcp_config.json snippet'), 1400);
+      copyCfgBtn.innerHTML = `${iconHtml('check')}<span>Copied</span>`;
+      setTimeout(() => (copyCfgBtn.innerHTML = copyCfgDefault), 1400);
     });
     extInfo.append(copyCfgBtn);
 
@@ -120,11 +122,12 @@ export function renderAiDrawer(
       trigBtn.type = 'button';
       trigBtn.className = 'primary-btn';
       trigBtn.style.marginTop = '6px';
-      trigBtn.textContent = 'Copy Trigger for Terminal agy';
+      const trigDefault = `${iconHtml('copy')}<span>Copy Trigger for Terminal agy</span>`;
+      trigBtn.innerHTML = trigDefault;
       trigBtn.addEventListener('click', () => {
         void navigator.clipboard?.writeText(externalTrigger);
-        trigBtn.textContent = 'Copied trigger!';
-        setTimeout(() => (trigBtn.textContent = 'Copy Trigger for Terminal agy'), 1400);
+        trigBtn.innerHTML = `${iconHtml('check')}<span>Copied trigger</span>`;
+        setTimeout(() => (trigBtn.innerHTML = trigDefault), 1400);
       });
       extInfo.append(trigBtn);
     }
@@ -140,8 +143,10 @@ export function renderAiDrawer(
   dispatchAllBtn.type = 'button';
   dispatchAllBtn.className = 'primary-btn';
   dispatchAllBtn.disabled = draftCount === 0;
-  dispatchAllBtn.textContent =
-    draftCount > 0 ? `Run ${draftCount} % @ai draft${draftCount > 1 ? 's' : ''} (⌘⇧↵)` : 'No % @ai drafts';
+  dispatchAllBtn.innerHTML =
+    draftCount > 0
+      ? `${iconHtml('play')}<span>Run ${draftCount} % @ai draft${draftCount > 1 ? 's' : ''} (⌘⇧↵)</span>`
+      : `${iconHtml('play')}<span>No % @ai drafts</span>`;
   dispatchAllBtn.addEventListener('click', () => cb.onDispatchAllDrafts());
   actionBar.append(dispatchAllBtn);
 
@@ -149,7 +154,7 @@ export function renderAiDrawer(
     const revBtn = document.createElement('button');
     revBtn.type = 'button';
     revBtn.className = 'mini-btn';
-    revBtn.textContent = `Revert AI (${lastRevert.blockLabel})`;
+    revBtn.innerHTML = `${iconHtml('undo')}<span>Revert AI (${escapeHtml(lastRevert.blockLabel)})</span>`;
     revBtn.title = 'Atomically revert the last accepted AI patch without disturbing human undo history';
     revBtn.addEventListener('click', () => cb.onRevertLastAi(lastRevert));
     actionBar.append(revBtn);
@@ -207,8 +212,8 @@ export function renderAiDrawer(
         if (t.state === 'review-ready' && t.revisions.length > 0) {
           const acc = document.createElement('button');
           acc.type = 'button';
-          acc.className = 'primary-btn';
-          acc.textContent = 'Accept';
+          acc.className = 'primary-btn accept-btn';
+          acc.innerHTML = `${iconHtml('check')}<span>Accept</span>`;
           acc.addEventListener('click', () => cb.onAccept(t.taskId, null, t.stale));
           row.append(acc);
         }
@@ -216,7 +221,7 @@ export function renderAiDrawer(
           const rej = document.createElement('button');
           rej.type = 'button';
           rej.className = 'mini-btn';
-          rej.textContent = 'Reject';
+          rej.innerHTML = `${iconHtml('close')}<span>Reject</span>`;
           rej.addEventListener('click', () => cb.onReject(t.taskId));
           row.append(rej);
         }
@@ -224,7 +229,7 @@ export function renderAiDrawer(
           const take = document.createElement('button');
           take.type = 'button';
           take.className = 'mini-btn danger';
-          take.textContent = 'Take Over';
+          take.innerHTML = `${iconHtml('stop')}<span>Take Over</span>`;
           take.addEventListener('click', () => cb.onTakeOver(t.taskId));
           row.append(take);
         }

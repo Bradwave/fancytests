@@ -1,3 +1,4 @@
+import { iconHtml } from '../icons';
 import type { DocumentAst } from '../types';
 
 export interface PreambleEditCallbacks {
@@ -67,7 +68,7 @@ export function renderPreambleBar(
   const foldBtn = document.createElement('button');
   foldBtn.type = 'button';
   foldBtn.className = 'mini-btn';
-  foldBtn.textContent = preambleCollapsed ? 'Preamble ▸' : 'Preamble ▾';
+  foldBtn.innerHTML = `${iconHtml('chevron', preambleCollapsed ? '' : 'rot-90')}<span>Preamble</span>`;
   foldBtn.title = 'Fold or unfold raw LaTeX preamble';
   foldBtn.addEventListener('click', callbacks.onTogglePreambleFold);
   frag.append(foldBtn);

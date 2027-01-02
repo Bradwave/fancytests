@@ -1,5 +1,6 @@
 import { Range, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { iconHtml } from '../icons';
 import type { AiTaskView } from '../types';
 
 export const setTasksEffect = StateEffect.define<AiTaskView[]>();
@@ -103,7 +104,7 @@ class InlineReviewCardWidget extends WidgetType {
     if (t.stale) {
       const staleBar = document.createElement('div');
       staleBar.className = 'ft-review-stale';
-      staleBar.innerHTML = `<span>⚠ Region modified since proposal — review before applying.</span>`;
+      staleBar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${iconHtml('warn')}<span>Region modified since proposal — review before applying.</span></span>`;
       const rebaseBtn = document.createElement('button');
       rebaseBtn.type = 'button';
       rebaseBtn.className = 'mini-btn';
@@ -145,7 +146,7 @@ class InlineReviewCardWidget extends WidgetType {
     if (activeRev && activeRev.warnings.length > 0) {
       const warnList = document.createElement('div');
       warnList.className = 'ft-review-warnings';
-      warnList.textContent = `⚠ ${activeRev.warnings.join(' · ')}`;
+      warnList.innerHTML = `${iconHtml('warn')} <span>${escapeHtml(activeRev.warnings.join(' · '))}</span>`;
       card.append(warnList);
     }
 
@@ -202,14 +203,14 @@ class InlineReviewCardWidget extends WidgetType {
       const takeBtn = document.createElement('button');
       takeBtn.type = 'button';
       takeBtn.className = 'mini-btn danger';
-      takeBtn.textContent = 'Take Over (Esc)';
+      takeBtn.innerHTML = `${iconHtml('stop')}<span>Take Over (Esc)</span>`;
       takeBtn.addEventListener('click', () => this.cb.onTakeOver(t.taskId));
       actions.append(takeBtn);
     } else if (t.state === 'error') {
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'primary-btn';
-      retryBtn.textContent = 'Retry';
+      retryBtn.innerHTML = `${iconHtml('refresh')}<span>Retry</span>`;
       retryBtn.addEventListener('click', () => this.cb.onRetry(t));
       const dismissBtn = document.createElement('button');
       dismissBtn.type = 'button';
@@ -221,8 +222,8 @@ class InlineReviewCardWidget extends WidgetType {
       if (activeRev) {
         const acceptBtn = document.createElement('button');
         acceptBtn.type = 'button';
-        acceptBtn.className = 'primary-btn';
-        acceptBtn.textContent = t.stale ? 'Apply Anyway' : 'Accept (⌘Y)';
+        acceptBtn.className = 'primary-btn accept-btn';
+        acceptBtn.innerHTML = `${iconHtml('check')}<span>${t.stale ? 'Apply Anyway' : 'Accept (⌘Y)'}</span>`;
         acceptBtn.addEventListener('click', () => {
           const custom = editArea && !editArea.hidden ? editArea.value : null;
           this.cb.onAccept(t.taskId, custom, t.stale);
@@ -233,7 +234,7 @@ class InlineReviewCardWidget extends WidgetType {
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
           editBtn.className = 'mini-btn';
-          editBtn.textContent = 'Edit & Accept';
+          editBtn.innerHTML = `${iconHtml('code')}<span>Edit & Accept</span>`;
           editBtn.addEventListener('click', () => {
             editArea!.hidden = !editArea!.hidden;
             if (!editArea!.hidden) editArea!.focus();
@@ -245,7 +246,7 @@ class InlineReviewCardWidget extends WidgetType {
       const followBtn = document.createElement('button');
       followBtn.type = 'button';
       followBtn.className = 'mini-btn';
-      followBtn.textContent = 'Follow up';
+      followBtn.innerHTML = `${iconHtml('reply')}<span>Follow up</span>`;
       followBtn.addEventListener('click', () => {
         followForm.hidden = !followForm.hidden;
         if (!followForm.hidden) followInput.focus();
@@ -255,7 +256,7 @@ class InlineReviewCardWidget extends WidgetType {
       const rejectBtn = document.createElement('button');
       rejectBtn.type = 'button';
       rejectBtn.className = 'mini-btn';
-      rejectBtn.textContent = activeRev ? 'Reject' : 'Dismiss';
+      rejectBtn.innerHTML = `${iconHtml('close')}<span>${activeRev ? 'Reject' : 'Dismiss'}</span>`;
       rejectBtn.addEventListener('click', () => this.cb.onReject(t.taskId));
       actions.append(rejectBtn);
     }
